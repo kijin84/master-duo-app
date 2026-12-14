@@ -77,6 +77,15 @@
       </form>
     </section>
   </div>
+  <div id="delete-project-dialog" class="project-dialog-overlay hidden" aria-hidden="true">
+    <section class="project-dialog-panel" role="dialog" aria-modal="true" aria-labelledby="delete-project-title">
+      <p class="eyebrow">DELETE WORKSPACE</p>
+      <h2 id="delete-project-title">프로젝트 삭제</h2>
+      <p class="muted"><strong id="delete-project-name"></strong> 프로젝트와 안에 있는 모든 파일 및 휴지통 내용을 이 기기에서 영구 삭제할까요?</p>
+      <p class="muted">삭제 후에는 되돌릴 수 없습니다. 필요한 경우 먼저 프로젝트를 내보내 백업해 주세요.</p>
+      <div class="dialog-actions"><button id="cancel-delete-project" type="button" class="secondary-button">취소</button><button id="confirm-delete-project" type="button" class="primary-button danger-confirm">영구 삭제</button></div>
+    </section>
+  </div>
   <div id="trash-dialog" class="project-dialog-overlay hidden" aria-hidden="true">
     <section class="project-dialog-panel" role="dialog" aria-modal="true" aria-labelledby="trash-dialog-title">
       <p class="eyebrow">RECOVER DELETED FILES</p><h2 id="trash-dialog-title">파일 휴지통</h2>
