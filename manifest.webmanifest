@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "MASTER DUO 2.0",
+  "short_name": "DUO",
+  "description": "Personal local-first development workspace",
+  "lang": "ko-KR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101522",
+  "theme_color": "#101522",
+  "categories": ["productivity", "developer"]
+}
