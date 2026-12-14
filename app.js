@@ -523,7 +523,12 @@
     if (showMessage) appendRuntimeOutput("실행을 중지했습니다.");
   }
   async function runCode() {
-    if (!activeId) return;
+    if (!activeId) {
+      $("runtime-pill").textContent = "프로젝트 없음";
+      $("runtime-output").textContent = "먼저 프로젝트를 열어 주세요.";
+      return;
+    }
+    $("runtime-pill").textContent = "실행 준비 중…";
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; await saveActive(); }
     const fileName = $("file-label").textContent.trim();
     if (!/\.(js|mjs|cjs)$/i.test(fileName)) {
@@ -627,8 +632,23 @@
       try { await createProject(name); } catch (error) { showStatus(error.message, true); }
     });
     $("code-editor").addEventListener("input", scheduleSave);
-    $("run-code").addEventListener("click", () => runCode().catch(error => { appendRuntimeOutput("실행기 오류: " + error.message); finishRuntime("실행기 오류"); }));
-    $("stop-code").addEventListener("click", () => stopRuntime(true));
+    // Capture taps at document level so mobile browser button quirks cannot swallow the action.
+    document.addEventListener("click", event => {
+      const target = event.target instanceof Element ? event.target.closest("#run-code, #stop-code") : null;
+      if (!target) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (target.id === "run-code") {
+        $("runtime-pill").textContent = "실행 요청 접수…";
+        $("runtime-output").textContent = "코드를 저장하고 실행 공간을 준비하고 있습니다.";
+        runCode().catch(error => {
+          appendRuntimeOutput("실행기 오류: " + error.message);
+          finishRuntime("실행기 오류");
+        });
+      } else {
+        stopRuntime(true);
+      }
+    }, true);
     $("add-file").addEventListener("click", () => addFile().catch(error => showStatus(error.message, true)));
     $("rename-file").addEventListener("click", openRenameDialog);
     $("delete-file").addEventListener("click", () => deleteFile().catch(error => showStatus(error.message, true)));
