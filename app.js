@@ -148,6 +148,7 @@
     activeFileId = project.activeFileId;
     project.updatedAt = project.updatedAt || Date.now();
     await putProject(project);
+    $("layout").classList.remove("show-projects");
     $("welcome").classList.add("hidden");
     $("editor-view").classList.remove("hidden");
     $("active-project-name").textContent = project.name;
@@ -505,7 +506,8 @@
         saveTimer = null;
         try { await saveActive(); } catch (error) { showStatus(error.message, true); }
       }
-      $("welcome").classList.remove("hidden");
+      $("layout").classList.add("show-projects");
+      $("welcome").classList.add("hidden");
       $("editor-view").classList.add("hidden");
     });
     $("cancel-project").addEventListener("click", closeDialog);
