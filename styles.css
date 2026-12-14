@@ -2,3 +2,5 @@
 .project-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.project-actions button{white-space:nowrap}@media(max-width:420px){.project-actions{gap:6px}.project-actions .secondary-button{padding:10px 11px;font-size:11px}}
 
 .file-picker-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+
+.import-status{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:12px;line-height:1.55;overflow-wrap:anywhere}.import-status.success{border-color:#397d65;color:#9be3c2}.import-status.error{border-color:#9a4b55;color:#ffaaaa}
