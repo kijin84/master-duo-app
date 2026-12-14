@@ -551,6 +551,7 @@
             previewLabel.textContent = "오류 코드 · " + targetLine + "행";
             previewCode.textContent = lineText || "(빈 줄)";
             preview.classList.remove("hidden");
+            preview.style.display = "block";
           }
           $("runtime-pill").textContent = "오류 코드 한 줄 표시됨";
         } catch (error) {
@@ -565,6 +566,19 @@
     runtimeErrorSourceLine = sourceLines[Math.min(line - 1, sourceLines.length - 1)] || "";
     button.textContent = "오류 위치로 이동 · " + line + "행 " + runtimeErrorColumn + "열";
     button.classList.remove("hidden");
+
+    // 오류 감지 즉시 전체 오류 행을 표시해 iOS 버튼 탭 동작에 의존하지 않는다.
+    const preview = $("error-line-preview");
+    const previewLabel = $("error-line-label");
+    const previewCode = $("error-line-code");
+    if (preview && previewLabel && previewCode) {
+      previewLabel.textContent = "오류 코드 · " + line + "행";
+      previewCode.textContent = runtimeErrorSourceLine || "(빈 줄)";
+      preview.classList.remove("hidden");
+      preview.style.display = "block";
+    } else {
+      appendRuntimeOutput("오류 코드 · " + line + "행: " + (runtimeErrorSourceLine || "(빈 줄)"));
+    }
   }
   function appendRuntimeOutput(message) {
     const output = $("runtime-output");
