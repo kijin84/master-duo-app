@@ -55,14 +55,16 @@
     </section>
   </main>
   <nav class="mobile-nav"><button id="mobile-projects" type="button">프로젝트</button><span>MASTER DUO</span><button id="mobile-new" type="button">＋ 새로 만들기</button></nav>
-  <dialog id="project-dialog">
-    <form id="project-form">
-      <p class="eyebrow">NEW WORKSPACE</p><h2>새 프로젝트</h2>
-      <label for="project-name">프로젝트 이름</label>
-      <input id="project-name" name="name" maxlength="48" placeholder="예: LOTTO AI LAB" required>
-      <div class="dialog-actions"><button id="cancel-project" type="button" class="secondary-button">취소</button><button id="create-confirm" type="submit" class="primary-button">만들기</button></div>
-    </form>
-  </dialog>
+  <div id="project-dialog" class="project-dialog-overlay hidden" aria-hidden="true">
+    <section class="project-dialog-panel" role="dialog" aria-modal="true" aria-labelledby="project-dialog-title">
+      <form id="project-form">
+        <p class="eyebrow">NEW WORKSPACE</p><h2 id="project-dialog-title">새 프로젝트</h2>
+        <label for="project-name">프로젝트 이름</label>
+        <input id="project-name" name="name" maxlength="48" placeholder="예: LOTTO AI LAB" required>
+        <div class="dialog-actions"><button id="cancel-project" type="button" class="secondary-button">취소</button><button id="create-confirm" type="submit" class="primary-button">만들기</button></div>
+      </form>
+    </section>
+  </div>
   <input id="import-file" class="file-picker-input" type="file" accept=".duobundle,.json">
   <script src="./app.js" defer></script>
 </body>
