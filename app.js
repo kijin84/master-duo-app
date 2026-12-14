@@ -552,6 +552,7 @@
     $("run-code").disabled = true;
     $("stop-code").disabled = false;
 
+    const userCode = $("code-editor").value;
     const workerSource = [
       "const send=(type,value)=>self.postMessage({duoRuntime:true,type,value});",
       "const fmt=value=>{if(typeof value==='string')return value;try{const v=JSON.stringify(value);return v===undefined?String(value):v}catch(_){return String(value)}};",
@@ -563,7 +564,10 @@
       "try{Object.defineProperty(self,'importScripts',{value:()=>{throw new Error('외부 스크립트 로드는 제한됩니다.')},configurable:false});}catch(_){}",
       "self.addEventListener('unhandledrejection',event=>{const error=event.reason;const detail={name:error&&error.name?String(error.name):'Error',message:error&&error.message?String(error.message):fmt(error),stack:error&&error.stack?String(error.stack):''};send('error',detail);});",
       "self.addEventListener('error',event=>{event.preventDefault();const error=event.error;const detail={name:error&&error.name?String(error.name):'Error',message:error&&error.message?String(error.message):String(event.message||'Worker 내부 오류'),stack:error&&error.stack?String(error.stack):[event.filename,event.lineno,event.colno].filter(Boolean).join(':')};send('error',detail);});",
-      "self.onmessage=event=>{const code=event.data&&event.data.code||'';let execute;try{const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;execute=(0,eval)('(async function(console){\\n'+code+'\\n})\\n//# sourceURL=master-duo-user-code.js');}catch(error){const detail={name:error&&error.name?String(error.name):'SyntaxError',message:error&&error.message?String(error.message):fmt(error),stack:error&&error.stack?String(error.stack):''};send('error',detail);send('done','실행 종료');return;}Promise.resolve().then(()=>execute(bridge)).then(()=>send('done','실행 완료')).catch(error=>{const detail={name:error&&error.name?String(error.name):'Error',message:error&&error.message?String(error.message):typeof error==='string'?error:fmt(error),stack:error&&error.stack?String(error.stack):''};send('error',detail);send('done','실행 종료');});};"
+      "async function __duoUserCode(console){",
+      userCode,
+      "}",
+      "self.onmessage=()=>{Promise.resolve().then(()=>__duoUserCode(bridge)).then(()=>send('done','실행 완료')).catch(error=>{const detail={name:error&&error.name?String(error.name):'Error',message:error&&error.message?String(error.message):typeof error==='string'?error:fmt(error),stack:error&&error.stack?String(error.stack):''};send('error',detail);send('done','실행 종료');});};"
     ].join("\n");
     try {
       const blob = new Blob([workerSource], {type:"text/javascript"});
@@ -610,7 +614,7 @@
         }
         finishRuntime("실행기 오류");
       }, {once:true});
-      runtimeWorker.postMessage({code:$("code-editor").value});
+      runtimeWorker.postMessage({});
       $("runtime-pill").textContent = "실행 중…";
       runtimeTimer = setTimeout(() => {
         if (runId === runtimeRunId) {
