@@ -20,6 +20,7 @@
   let runtimeErrorLine = 0;
   let runtimeErrorColumn = 0;
   let runtimeErrorFileId = null;
+  let runtimeErrorSourceLine = "";
   let runtimeRunFileId = null;
   let runtimeMessageHandler = null;
 
@@ -518,6 +519,9 @@
     runtimeErrorLine = 0;
     runtimeErrorColumn = 0;
     runtimeErrorFileId = null;
+    runtimeErrorSourceLine = "";
+    const preview = $("error-line-preview");
+    if (preview) preview.classList.add("hidden");
   }
   function showErrorJump(line, column) {
     if (!Number.isInteger(line) || line < 1) return;
@@ -536,19 +540,19 @@
           for (let i = 0; i < targetLine - 1; i++) offset += sourceLines[i].length + 1;
           const lineText = sourceLines[targetLine - 1] || "";
           const lineStart = offset;
-          const lineEnd = offset + lineText.length;
-          const lineSelectionEnd = lineEnd > lineStart ? lineEnd : Math.min(editor.value.length, lineStart + 1);
+          const charPosition = lineStart + Math.min(Math.max(0, runtimeErrorColumn - 1), lineText.length);
           editor.focus({ preventScroll: true });
-          const applyLineSelection = () => {
-            editor.setSelectionRange(lineStart, lineSelectionEnd, "forward");
-            editor.scrollTop = Math.max(0, (targetLine - 1) * (parseFloat(getComputedStyle(editor).lineHeight) || 22) - editor.clientHeight / 2);
-          };
-          applyLineSelection();
-          requestAnimationFrame(() => {
-            applyLineSelection();
-            requestAnimationFrame(applyLineSelection);
-          });
-          $("runtime-pill").textContent = "오류 행 전체 선택됨";
+          editor.setSelectionRange(charPosition, Math.min(editor.value.length, charPosition + 1), "forward");
+          editor.scrollTop = Math.max(0, (targetLine - 1) * (parseFloat(getComputedStyle(editor).lineHeight) || 22) - editor.clientHeight / 2);
+          const preview = $("error-line-preview");
+          const previewLabel = $("error-line-label");
+          const previewCode = $("error-line-code");
+          if (preview && previewLabel && previewCode) {
+            previewLabel.textContent = "오류 코드 · " + targetLine + "행";
+            previewCode.textContent = lineText || "(빈 줄)";
+            preview.classList.remove("hidden");
+          }
+          $("runtime-pill").textContent = "오류 코드 한 줄 표시됨";
         } catch (error) {
           showStatus("오류 위치로 이동하지 못했습니다: " + error.message, true);
         }
@@ -557,6 +561,8 @@
     runtimeErrorLine = line;
     runtimeErrorColumn = Math.max(1, Number(column) || 1);
     runtimeErrorFileId = runtimeRunFileId;
+    const sourceLines = $("code-editor").value.split("\n");
+    runtimeErrorSourceLine = sourceLines[Math.min(line - 1, sourceLines.length - 1)] || "";
     button.textContent = "오류 위치로 이동 · " + line + "행 " + runtimeErrorColumn + "열";
     button.classList.remove("hidden");
   }
