@@ -245,9 +245,15 @@
   }
   function openDialog() {
     $("project-name").value = "";
-    const dialog = $("project-dialog");
-    if (!dialog.open) dialog.showModal();
-    $("project-name").focus();
+    const overlay = $("project-dialog");
+    overlay.classList.remove("hidden");
+    overlay.setAttribute("aria-hidden", "false");
+    requestAnimationFrame(() => $("project-name").focus());
+  }
+  function closeDialog() {
+    const overlay = $("project-dialog");
+    overlay.classList.add("hidden");
+    overlay.setAttribute("aria-hidden", "true");
   }
   async function exportProject() {
     if (!activeId) return;
@@ -345,19 +351,18 @@
       $("welcome").classList.remove("hidden");
       $("editor-view").classList.add("hidden");
     });
-    $("cancel-project").addEventListener("click", () => {
-      const dialog = $("project-dialog");
-      if (dialog.open) dialog.close();
+    $("cancel-project").addEventListener("click", closeDialog);
+    $("project-dialog").addEventListener("click", event => {
+      if (event.target === $("project-dialog")) closeDialog();
     });
-    $("project-dialog").addEventListener("cancel", event => {
-      event.preventDefault();
-      $("project-dialog").close();
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !$("project-dialog").classList.contains("hidden")) closeDialog();
     });
     $("project-form").addEventListener("submit", async event => {
       event.preventDefault();
       const name = $("project-name").value.trim();
       if (!name) return;
-      $("project-dialog").close();
+      closeDialog();
       try { await createProject(name); } catch (error) { showStatus(error.message, true); }
     });
     $("code-editor").addEventListener("input", scheduleSave);
