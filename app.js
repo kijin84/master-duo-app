@@ -537,10 +537,17 @@
           const lineText = sourceLines[targetLine - 1] || "";
           const lineStart = offset;
           const lineEnd = offset + lineText.length;
-          editor.focus();
-          editor.setSelectionRange(lineStart, lineEnd > lineStart ? lineEnd : Math.min(editor.value.length, lineStart + 1));
-          const lineHeight = parseFloat(getComputedStyle(editor).lineHeight) || 22;
-          editor.scrollTop = Math.max(0, (targetLine - 1) * lineHeight - editor.clientHeight / 2);
+          const lineSelectionEnd = lineEnd > lineStart ? lineEnd : Math.min(editor.value.length, lineStart + 1);
+          editor.focus({ preventScroll: true });
+          const applyLineSelection = () => {
+            editor.setSelectionRange(lineStart, lineSelectionEnd, "forward");
+            editor.scrollTop = Math.max(0, (targetLine - 1) * (parseFloat(getComputedStyle(editor).lineHeight) || 22) - editor.clientHeight / 2);
+          };
+          applyLineSelection();
+          requestAnimationFrame(() => {
+            applyLineSelection();
+            requestAnimationFrame(applyLineSelection);
+          });
           $("runtime-pill").textContent = "오류 행 전체 선택됨";
         } catch (error) {
           showStatus("오류 위치로 이동하지 못했습니다: " + error.message, true);
