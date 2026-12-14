@@ -217,26 +217,27 @@
     $("code-editor").focus();
     showStatus("새 파일을 만들었습니다: " + name);
   }
-  async function openRenameDialog() {
-    if (saveTimer) {
-      clearTimeout(saveTimer);
-      saveTimer = null;
-      await saveActive();
-    }
-    const project = await getActiveProject();
-    if (!project) return;
-    const current = project.files.find(file => file.id === activeFileId);
-    if (!current) return;
-    $("rename-input").value = current.name;
+  function openRenameDialog() {
+    // Open the UI synchronously; do not wait for IndexedDB before showing feedback.
+    const currentName = $("file-label").textContent.trim() || "main.js";
+    $("rename-input").value = currentName;
     $("rename-dialog").classList.remove("hidden");
     $("rename-dialog").setAttribute("aria-hidden", "false");
-    requestAnimationFrame(() => $("rename-input").focus());
+    requestAnimationFrame(() => {
+      $("rename-input").focus();
+      $("rename-input").select();
+    });
   }
   function closeRenameDialog() {
     $("rename-dialog").classList.add("hidden");
     $("rename-dialog").setAttribute("aria-hidden", "true");
   }
   async function commitRename(nameInput) {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      await saveActive();
+    }
     const project = await getActiveProject();
     if (!project) return;
     const current = project.files.find(file => file.id === activeFileId);
@@ -406,7 +407,7 @@
     });
     $("code-editor").addEventListener("input", scheduleSave);
     $("add-file").addEventListener("click", () => addFile().catch(error => showStatus(error.message, true)));
-    $("rename-file").addEventListener("click", () => openRenameDialog().catch(error => showStatus(error.message, true)));
+    $("rename-file").addEventListener("click", openRenameDialog);
     $("delete-file").addEventListener("click", () => deleteFile().catch(error => showStatus(error.message, true)));
     $("export-project").addEventListener("click", () => exportProject().catch(error => showStatus(error.message, true)));
     $("import-file").addEventListener("change", async event => {
