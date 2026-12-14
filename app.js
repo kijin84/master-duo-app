@@ -327,16 +327,6 @@
   }
 
   async function init() {
-    try {
-      db = await openDatabase();
-      showStatus("기기 내 저장소 연결됨");
-      await refreshProjects();
-      const projects = await allProjects();
-      if (projects.length) await openProject(projects.sort((a,b) => b.updatedAt - a.updatedAt)[0].id);
-    } catch (error) {
-      showStatus(error.message, true);
-      $("project-list").innerHTML = '<p class="muted">저장소를 사용할 수 없습니다. 브라우저 설정을 확인해 주세요.</p>';
-    }
     $("new-project").addEventListener("click", openDialog);
     $("welcome-create").addEventListener("click", openDialog);
     $("mobile-new").addEventListener("click", openDialog);
@@ -382,6 +372,17 @@
         event.target.value = "";
       }
     });
+    try {
+      db = await openDatabase();
+      showStatus("기기 내 저장소 연결됨");
+      await refreshProjects();
+      const projects = await allProjects();
+      if (projects.length) await openProject(projects.sort((a,b) => b.updatedAt - a.updatedAt)[0].id);
+    } catch (error) {
+      showStatus(error.message, true);
+      $("project-list").innerHTML = '<p class="muted">저장소를 사용할 수 없습니다. 브라우저 설정을 확인해 주세요.</p>';
+    }
+
   }
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => showStatus("오프라인 캐시 등록 실패", true)));
