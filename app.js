@@ -13,6 +13,8 @@
   let runtimeTimer = null;
   let runtimeRunId = 0;
   let runtimeHadError = false;
+  let runtimeErrorShown = false;
+  let runtimeFileName = "";
   let runtimeMessageHandler = null;
 
   function openDatabase() {
@@ -539,6 +541,8 @@
     stopRuntime(false);
     const runId = ++runtimeRunId;
     runtimeHadError = false;
+    runtimeErrorShown = false;
+    runtimeFileName = fileName;
     $("runtime-output").textContent = "";
     $("runtime-pill").textContent = "실행 중…";
     $("run-code").disabled = true;
@@ -562,7 +566,7 @@
       "window.onerror=(message,source,line,column,error)=>send('error',error&&error.stack?error.stack:message+' ('+line+':'+column+')');" +
       "window.onunhandledrejection=event=>send('error',event.reason&&event.reason.stack?event.reason.stack:fmt(event.reason));" +
       "const code=new TextDecoder().decode(Uint8Array.from(atob('" + encoded + "'),c=>c.charCodeAt(0)));" +
-      "(async()=>{try{const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;const execute=new AsyncFunction('console',code);await execute(bridge);send('done','실행 완료')}catch(error){send('error',error&&error.stack?error.stack:error);send('done','실행 종료')}})();" +
+      "(async()=>{try{const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;const execute=new AsyncFunction('console',code);await execute(bridge);send('done','실행 완료')}catch(error){send('error',error&&error.message?error.message:String(error));send('done','실행 종료')}})();" +
       "})();</script></body></html>";
     frame.srcdoc = boot;
     runtimeMessageHandler = function(event) {
@@ -570,10 +574,15 @@
       const data = event.data;
       if (!data || data.duoRuntime !== true || runId !== runtimeRunId) return;
       if (data.type === "done") {
-        appendRuntimeOutput(data.value || "실행 완료");
+        if (!runtimeHadError) appendRuntimeOutput(data.value || "실행 완료");
         finishRuntime(runtimeHadError ? "오류 발생" : "실행 완료");
+      } else if (data.type === "error") {
+        runtimeHadError = true;
+        if (!runtimeErrorShown) {
+          runtimeErrorShown = true;
+          appendRuntimeOutput("[ERROR]\n" + data.value + "\n파일: " + runtimeFileName + "\n상태: 실행 종료");
+        }
       } else {
-        if (data.type === "error") runtimeHadError = true;
         appendRuntimeOutput((data.type || "log").toUpperCase() + ": " + data.value);
       }
     };
