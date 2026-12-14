@@ -111,9 +111,7 @@
   }
   async function createProject(name) {
     const now = Date.now();
-    const firstFile = makeFile("main.js", "// " + name.trim() + "
-// MASTER DUO 2.0
-");
+    const firstFile = makeFile("main.js", "// " + name.trim() + "\n// MASTER DUO 2.0\n");
     const project = {
       id: makeId(), name: name.trim(), createdAt: now, updatedAt: now,
       files: [firstFile], activeFileId: firstFile.id,
