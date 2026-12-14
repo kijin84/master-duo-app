@@ -171,7 +171,6 @@
     });
     $("code-editor").addEventListener("input", scheduleSave);
     $("export-project").addEventListener("click", () => exportProject().catch(error => showStatus(error.message, true)));
-    $("import-project").addEventListener("click", () => $("import-file").click());
     $("import-file").addEventListener("change", async event => {
       const file = event.target.files && event.target.files[0];
       try { await importProjects(file); }
