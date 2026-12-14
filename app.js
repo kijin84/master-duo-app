@@ -96,7 +96,7 @@
       remove.className = "project-delete";
       remove.setAttribute("aria-label", project.name + " 프로젝트 삭제");
       remove.title = "프로젝트 삭제";
-      remove.textContent = "×";
+      remove.textContent = "삭제";
       remove.addEventListener("click", () => openProjectDeleteDialog(project.id, project.name));
       row.append(button, remove);
       list.appendChild(row);
