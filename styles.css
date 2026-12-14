@@ -32,3 +32,6 @@
 .run-button:disabled,.stop-button:disabled{opacity:.38}
 .runtime-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:32vh;min-height:54px;overflow:auto;margin:12px 0 0;padding:12px;border-radius:9px;background:#0b101a;border:1px solid #253149;color:#d6e2f5;font:11px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
 @media(max-width:520px){.console-title{align-items:flex-start;gap:10px;flex-direction:column}.runtime-actions{justify-content:flex-start}.runtime-pill{width:100%}}
+
+.run-button,.stop-button{position:relative;z-index:5;pointer-events:auto;touch-action:manipulation;min-height:38px;min-width:58px}
+.runtime-actions{position:relative;z-index:5;pointer-events:auto}
