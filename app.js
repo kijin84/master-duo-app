@@ -116,6 +116,36 @@
     anchor.click();
     URL.revokeObjectURL(url);
   }
+  async function importProjects(file) {
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) throw new Error("백업 파일은 20MB 이하만 가져올 수 있습니다.");
+    const raw = await file.text();
+    let bundle;
+    try { bundle = JSON.parse(raw); } catch { throw new Error("JSON 백업 파일을 읽을 수 없습니다."); }
+    if (!bundle || bundle.format !== "master-duo-bundle" || bundle.format_version !== 1 || !Array.isArray(bundle.projects) || bundle.projects.length < 1 || bundle.projects.length > 100) {
+      throw new Error("지원하지 않는 MASTER DUO 백업 형식입니다.");
+    }
+    const existing = await allProjects();
+    const imported = [];
+    for (const item of bundle.projects) {
+      if (!item || typeof item.name !== "string" || typeof item.content !== "string") throw new Error("백업 안에 올바르지 않은 프로젝트가 있습니다.");
+      const name = item.name.trim().slice(0, 48);
+      if (!name || item.content.length > 5 * 1024 * 1024) throw new Error("프로젝트 이름 또는 코드 크기가 올바르지 않습니다.");
+      const fileName = typeof item.fileName === "string" ? item.fileName.split(/[\\\\/]/).pop().slice(0, 100) : "main.js";
+      imported.push({
+        id: makeId(),
+        name: name + (existing.some(p => p.name === name) ? " (가져옴)" : ""),
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        fileName: fileName || "main.js",
+        content: item.content
+      });
+    }
+    for (const project of imported) await putProject(project);
+    await openProject(imported[0].id);
+    showStatus(imported.length + "개 프로젝트 가져오기 완료");
+  }
+
   async function init() {
     try {
       db = await openDatabase();
@@ -141,6 +171,13 @@
     });
     $("code-editor").addEventListener("input", scheduleSave);
     $("export-project").addEventListener("click", () => exportProject().catch(error => showStatus(error.message, true)));
+    $("import-project").addEventListener("click", () => $("import-file").click());
+    $("import-file").addEventListener("change", async event => {
+      const file = event.target.files && event.target.files[0];
+      try { await importProjects(file); }
+      catch (error) { showStatus(error.message, true); }
+      finally { event.target.value = ""; }
+    });
   }
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => showStatus("오프라인 캐시 등록 실패", true)));
