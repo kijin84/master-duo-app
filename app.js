@@ -9,6 +9,11 @@
   let activeFileId = null;
   let saveTimer = null;
   let pendingDeleteProjectId = null;
+  let runtimeFrame = null;
+  let runtimeTimer = null;
+  let runtimeRunId = 0;
+  let runtimeHadError = false;
+  let runtimeMessageHandler = null;
 
   function openDatabase() {
     return new Promise((resolve, reject) => {
@@ -135,6 +140,7 @@
     await openProject(project.id);
   }
   async function openProject(id) {
+    stopRuntime(false);
     if (saveTimer) {
       clearTimeout(saveTimer);
       saveTimer = null;
@@ -185,6 +191,7 @@
     }, 350);
   }
   async function switchFile(fileId) {
+    stopRuntime(false);
     if (saveTimer) {
       clearTimeout(saveTimer);
       saveTimer = null;
@@ -496,6 +503,84 @@
     showImportStatus("가져오기 완료! " + imported.length + "개 프로젝트를 추가했고, 첫 프로젝트를 열었습니다.");
   }
 
+
+  function appendRuntimeOutput(message) {
+    const output = $("runtime-output");
+    const next = output.textContent === "실행 결과가 여기에 표시됩니다." ? String(message) : output.textContent + "\\n" + String(message);
+    output.textContent = next.length > 24000 ? next.slice(-24000) : next;
+  }
+  function finishRuntime(status) {
+    if (runtimeTimer) { clearTimeout(runtimeTimer); runtimeTimer = null; }
+    if (runtimeMessageHandler) { window.removeEventListener("message", runtimeMessageHandler); runtimeMessageHandler = null; }
+    if (runtimeFrame) { runtimeFrame.remove(); runtimeFrame = null; }
+    $("run-code").disabled = false;
+    $("stop-code").disabled = true;
+    $("runtime-pill").textContent = status || (runtimeHadError ? "오류 발생" : "실행 완료");
+  }
+  function stopRuntime(showMessage = true) {
+    runtimeRunId++;
+    finishRuntime("실행 중지됨");
+    if (showMessage) appendRuntimeOutput("실행을 중지했습니다.");
+  }
+  async function runCode() {
+    if (!activeId) return;
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; await saveActive(); }
+    const fileName = $("file-label").textContent.trim();
+    if (!/\.(js|mjs|cjs)$/i.test(fileName)) {
+      $("runtime-output").textContent = "현재는 .js / .mjs / .cjs 파일만 실행할 수 있습니다.";
+      $("runtime-pill").textContent = "지원하지 않는 파일";
+      return;
+    }
+    stopRuntime(false);
+    const runId = ++runtimeRunId;
+    runtimeHadError = false;
+    $("runtime-output").textContent = "";
+    $("runtime-pill").textContent = "실행 중…";
+    $("run-code").disabled = true;
+    $("stop-code").disabled = false;
+    const bytes = new TextEncoder().encode($("code-editor").value);
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    const encoded = btoa(binary);
+    const frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.setAttribute("title", "격리된 JavaScript 실행 공간");
+    frame.setAttribute("aria-hidden", "true");
+    frame.style.cssText = "position:fixed;width:1px;height:1px;left:-10px;bottom:-10px;border:0;opacity:0;pointer-events:none";
+    runtimeFrame = frame;
+    const boot = "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'\"></head><body><script>" +
+      "(() => {" +
+      "const send=(type,value)=>parent.postMessage({duoRuntime:true,type,value:String(value)},'*');" +
+      "const fmt=value=>{if(typeof value==='string')return value;try{const v=JSON.stringify(value);return v===undefined?String(value):v}catch(_){return String(value)}};" +
+      "const bridge={};['log','info','warn','error','debug'].forEach(type=>bridge[type]=(...args)=>send(type,args.map(fmt).join(' ')));" +
+      "window.console=bridge;" +
+      "window.onerror=(message,source,line,column,error)=>send('error',error&&error.stack?error.stack:message+' ('+line+':'+column+')');" +
+      "window.onunhandledrejection=event=>send('error',event.reason&&event.reason.stack?event.reason.stack:fmt(event.reason));" +
+      "const code=new TextDecoder().decode(Uint8Array.from(atob('" + encoded + "'),c=>c.charCodeAt(0)));" +
+      "(async()=>{try{const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;const execute=new AsyncFunction('console',code);await execute(bridge);send('done','실행 완료')}catch(error){send('error',error&&error.stack?error.stack:error);send('done','실행 종료')}})();" +
+      "})();</script></body></html>";
+    frame.srcdoc = boot;
+    document.body.appendChild(frame);
+    runtimeMessageHandler = function(event) {
+      if (!runtimeFrame || event.source !== runtimeFrame.contentWindow) return;
+      const data = event.data;
+      if (!data || data.duoRuntime !== true || runId !== runtimeRunId) return;
+      if (data.type === "done") {
+        appendRuntimeOutput(data.value || "실행 완료");
+        finishRuntime(runtimeHadError ? "오류 발생" : "실행 완료");
+      } else {
+        if (data.type === "error") runtimeHadError = true;
+        appendRuntimeOutput((data.type || "log").toUpperCase() + ": " + data.value);
+      }
+    };
+    window.addEventListener("message", runtimeMessageHandler);
+    runtimeTimer = setTimeout(() => {
+      if (runId === runtimeRunId) {
+        appendRuntimeOutput("실행 제한 시간(10초)을 초과했습니다. 실행 공간을 종료했습니다.");
+        finishRuntime("시간 초과");
+      }
+    }, 10000);
+  }
   async function init() {
     $("new-project").addEventListener("click", openDialog);
     $("welcome-create").addEventListener("click", openDialog);
@@ -542,6 +627,8 @@
       try { await createProject(name); } catch (error) { showStatus(error.message, true); }
     });
     $("code-editor").addEventListener("input", scheduleSave);
+    $("run-code").addEventListener("click", () => runCode().catch(error => { appendRuntimeOutput("실행기 오류: " + error.message); finishRuntime("실행기 오류"); }));
+    $("stop-code").addEventListener("click", () => stopRuntime(true));
     $("add-file").addEventListener("click", () => addFile().catch(error => showStatus(error.message, true)));
     $("rename-file").addEventListener("click", openRenameDialog);
     $("delete-file").addEventListener("click", () => deleteFile().catch(error => showStatus(error.message, true)));
