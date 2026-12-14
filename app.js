@@ -6,6 +6,7 @@
   const $ = (id) => document.getElementById(id);
   let db;
   let activeId = null;
+  let activeFileId = null;
   let saveTimer = null;
 
   function openDatabase() {
@@ -20,7 +21,6 @@
       request.onerror = () => reject(request.error || new Error("저장소를 열지 못했습니다."));
     });
   }
-
   function transaction(mode, action) {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, mode);
@@ -34,9 +34,29 @@
   }
   const allProjects = () => transaction("readonly", store => store.getAll());
   const putProject = project => transaction("readwrite", store => store.put(project));
-
-  function makeId() {
-    return "p-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  function makeId(prefix = "p") {
+    return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  }
+  function makeFile(name, content = "") {
+    return { id: makeId("f"), name, content };
+  }
+  function normalizeProject(project) {
+    if (!Array.isArray(project.files) || !project.files.length) {
+      const legacyName = typeof project.fileName === "string" && project.fileName ? project.fileName : "main.js";
+      const legacyContent = typeof project.content === "string" ? project.content : "";
+      project.files = [makeFile(legacyName, legacyContent)];
+    } else {
+      project.files = project.files.map(file => ({
+        id: typeof file.id === "string" && file.id ? file.id : makeId("f"),
+        name: typeof file.name === "string" && file.name ? file.name : "untitled.js",
+        content: typeof file.content === "string" ? file.content : ""
+      }));
+    }
+    if (!project.files.some(file => file.id === project.activeFileId)) project.activeFileId = project.files[0].id;
+    const active = project.files.find(file => file.id === project.activeFileId);
+    project.fileName = active.name;
+    project.content = active.content;
+    return project;
   }
   function showStatus(message, error = false) {
     $("storage-status").textContent = message;
@@ -60,49 +80,166 @@
       list.innerHTML = '<p class="muted">아직 프로젝트가 없습니다.</p>';
       return;
     }
-    for (const project of projects) {
+    for (const raw of projects) {
+      const project = normalizeProject(raw);
       const button = document.createElement("button");
       button.className = "project-item" + (project.id === activeId ? " active" : "");
-      button.innerHTML = escapeText(project.name) + '<small>최근 수정 · ' + new Date(project.updatedAt).toLocaleDateString("ko-KR") + '</small>';
+      button.innerHTML = escapeText(project.name) + '<small>파일 ' + project.files.length + '개 · ' + new Date(project.updatedAt).toLocaleDateString("ko-KR") + '</small>';
       button.addEventListener("click", () => openProject(project.id));
       list.appendChild(button);
     }
   }
+  async function getActiveProject() {
+    const projects = await allProjects();
+    const project = projects.find(item => item.id === activeId);
+    return project ? normalizeProject(project) : null;
+  }
+  function renderFiles(project) {
+    const list = $("file-list");
+    list.innerHTML = "";
+    for (const file of project.files) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "file-item" + (file.id === activeFileId ? " active" : "");
+      button.textContent = file.name;
+      button.addEventListener("click", () => switchFile(file.id).catch(error => showStatus(error.message, true)));
+      list.appendChild(button);
+    }
+    $("file-count").textContent = project.files.length + "개";
+    $("file-label").textContent = project.files.find(file => file.id === activeFileId)?.name || "파일";
+    $("delete-file").disabled = project.files.length <= 1;
+  }
   async function createProject(name) {
-    const project = { id: makeId(), name: name.trim(), createdAt: Date.now(), updatedAt: Date.now(), fileName: "main.js", content: "// " + name.trim() + "\n// MASTER DUO 2.0\n" };
+    const now = Date.now();
+    const firstFile = makeFile("main.js", "// " + name.trim() + "\n// MASTER DUO 2.0\n");
+    const project = {
+      id: makeId(), name: name.trim(), createdAt: now, updatedAt: now,
+      files: [firstFile], activeFileId: firstFile.id,
+      fileName: firstFile.name, content: firstFile.content
+    };
     await putProject(project);
     await openProject(project.id);
   }
   async function openProject(id) {
-    const project = (await allProjects()).find(item => item.id === id);
-    if (!project) return;
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      await saveActive();
+    }
+    const projects = await allProjects();
+    const raw = projects.find(item => item.id === id);
+    if (!raw) return;
+    const project = normalizeProject(raw);
     activeId = id;
+    activeFileId = project.activeFileId;
+    project.updatedAt = project.updatedAt || Date.now();
+    await putProject(project);
     $("welcome").classList.add("hidden");
     $("editor-view").classList.remove("hidden");
     $("active-project-name").textContent = project.name;
-    $("file-label").textContent = project.fileName;
-    $("code-editor").value = project.content;
+    $("code-editor").value = project.files.find(file => file.id === activeFileId).content;
     $("save-state").textContent = "저장됨";
+    renderFiles(project);
     await refreshProjects();
   }
   async function saveActive() {
-    if (!activeId) return;
-    const projects = await allProjects();
-    const project = projects.find(item => item.id === activeId);
+    if (!activeId || !db) return;
+    const project = await getActiveProject();
     if (!project) return;
-    project.content = $("code-editor").value;
+    const activeFile = project.files.find(file => file.id === activeFileId);
+    if (!activeFile) return;
+    activeFile.content = $("code-editor").value;
+    project.activeFileId = activeFileId;
+    project.fileName = activeFile.name;
+    project.content = activeFile.content;
     project.updatedAt = Date.now();
     await putProject(project);
     $("save-state").textContent = "저장됨";
+    renderFiles(project);
     await refreshProjects();
   }
   function scheduleSave() {
     $("save-state").textContent = "저장 중…";
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => saveActive().catch(error => {
-      $("save-state").textContent = "저장 실패";
-      showStatus(error.message, true);
-    }), 350);
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      saveActive().catch(error => {
+        $("save-state").textContent = "저장 실패";
+        showStatus(error.message, true);
+      });
+    }, 350);
+  }
+  async function switchFile(fileId) {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      await saveActive();
+    }
+    const project = await getActiveProject();
+    if (!project) return;
+    const file = project.files.find(item => item.id === fileId);
+    if (!file) return;
+    activeFileId = file.id;
+    project.activeFileId = file.id;
+    project.fileName = file.name;
+    project.content = file.content;
+    await putProject(project);
+    $("code-editor").value = file.content;
+    $("save-state").textContent = "저장됨";
+    renderFiles(project);
+  }
+  async function addFile() {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      await saveActive();
+    }
+    const project = await getActiveProject();
+    if (!project) return;
+    if (project.files.length >= 100) return showStatus("프로젝트당 파일은 최대 100개까지 만들 수 있습니다.", true);
+    const input = window.prompt("새 파일 이름을 입력하세요. (예: app.js)", "new-file.js");
+    if (input === null) return;
+    const name = input.trim().split(/[\\/]/).pop();
+    if (!name || name.length > 100 || name === "." || name === "..") return showStatus("파일 이름을 확인해 주세요.", true);
+    if (project.files.some(file => file.name.toLowerCase() === name.toLowerCase())) return showStatus("같은 이름의 파일이 이미 있습니다.", true);
+    const file = makeFile(name, "");
+    project.files.push(file);
+    project.activeFileId = file.id;
+    project.fileName = file.name;
+    project.content = file.content;
+    project.updatedAt = Date.now();
+    await putProject(project);
+    activeFileId = file.id;
+    $("code-editor").value = "";
+    $("save-state").textContent = "저장됨";
+    renderFiles(project);
+    await refreshProjects();
+    $("code-editor").focus();
+    showStatus("새 파일을 만들었습니다: " + name);
+  }
+  async function deleteFile() {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      await saveActive();
+    }
+    const project = await getActiveProject();
+    if (!project || project.files.length <= 1) return;
+    const current = project.files.find(file => file.id === activeFileId);
+    if (!window.confirm("'" + current.name + "' 파일을 삭제할까요?")) return;
+    project.files = project.files.filter(file => file.id !== activeFileId);
+    const next = project.files[0];
+    project.activeFileId = next.id;
+    project.fileName = next.name;
+    project.content = next.content;
+    project.updatedAt = Date.now();
+    await putProject(project);
+    activeFileId = next.id;
+    $("code-editor").value = next.content;
+    $("save-state").textContent = "저장됨";
+    renderFiles(project);
+    await refreshProjects();
+    showStatus("파일을 삭제했습니다.");
   }
   function openDialog() {
     $("project-name").value = "";
@@ -111,8 +248,12 @@
   }
   async function exportProject() {
     if (!activeId) return;
-    const projects = await allProjects();
-    const project = projects.find(item => item.id === activeId);
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      await saveActive();
+    }
+    const project = await getActiveProject();
     if (!project) return;
     const bundle = { format: "master-duo-bundle", format_version: 1, created_at: new Date().toISOString(), projects: [project] };
     const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
@@ -121,7 +262,7 @@
     anchor.href = url;
     anchor.download = project.name.replace(/[^\p{L}\p{N}-]+/gu, "_") + ".duobundle.json";
     anchor.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   async function importProjects(file) {
     if (!file) return;
@@ -142,17 +283,35 @@
     const existing = await allProjects();
     const imported = [];
     for (const item of bundle.projects) {
-      if (!item || typeof item.name !== "string" || typeof item.content !== "string") throw new Error("백업 안에 올바르지 않은 프로젝트가 있습니다.");
+      if (!item || typeof item.name !== "string") throw new Error("백업 안에 올바르지 않은 프로젝트가 있습니다.");
       const name = item.name.trim().slice(0, 48);
-      if (!name || item.content.length > 5 * 1024 * 1024) throw new Error("프로젝트 이름 또는 코드 크기가 올바르지 않습니다.");
-      const fileName = typeof item.fileName === "string" ? item.fileName.split(/[\\\\/]/).pop().slice(0, 100) : "main.js";
+      if (!name) throw new Error("프로젝트 이름이 올바르지 않습니다.");
+      let sourceFiles;
+      if (Array.isArray(item.files) && item.files.length) {
+        if (item.files.length > 100) throw new Error("프로젝트당 파일은 최대 100개까지 가져올 수 있습니다.");
+        sourceFiles = item.files;
+      } else if (typeof item.content === "string") {
+        sourceFiles = [{ name: item.fileName || "main.js", content: item.content }];
+      } else {
+        throw new Error("백업 안에 가져올 파일이 없습니다.");
+      }
+      const files = [];
+      let totalSize = 0;
+      for (const source of sourceFiles) {
+        if (!source || typeof source.name !== "string" || typeof source.content !== "string") throw new Error("백업 안에 올바르지 않은 파일이 있습니다.");
+        const fileName = source.name.trim().split(/[\\/]/).pop();
+        if (!fileName || fileName.length > 100 || fileName === "." || fileName === "..") throw new Error("파일 이름이 올바르지 않습니다.");
+        totalSize += source.content.length;
+        if (totalSize > 5 * 1024 * 1024) throw new Error("프로젝트 코드 총 용량은 5MB 이하만 가져올 수 있습니다.");
+        if (files.some(file => file.name.toLowerCase() === fileName.toLowerCase())) throw new Error("중복된 파일 이름이 있습니다: " + fileName);
+        files.push(makeFile(fileName, source.content));
+      }
+      const active = files[0];
       imported.push({
         id: makeId(),
         name: name + (existing.some(p => p.name === name) ? " (가져옴)" : ""),
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-        fileName: fileName || "main.js",
-        content: item.content
+        createdAt: Date.now(), updatedAt: Date.now(),
+        files, activeFileId: active.id, fileName: active.name, content: active.content
       });
     }
     for (const project of imported) await putProject(project);
@@ -174,7 +333,15 @@
     $("new-project").addEventListener("click", openDialog);
     $("welcome-create").addEventListener("click", openDialog);
     $("mobile-new").addEventListener("click", openDialog);
-    $("mobile-projects").addEventListener("click", () => { $("welcome").classList.remove("hidden"); $("editor-view").classList.add("hidden"); });
+    $("mobile-projects").addEventListener("click", async () => {
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+        try { await saveActive(); } catch (error) { showStatus(error.message, true); }
+      }
+      $("welcome").classList.remove("hidden");
+      $("editor-view").classList.add("hidden");
+    });
     $("project-form").addEventListener("submit", async event => {
       if (event.submitter && event.submitter.value === "cancel") return;
       event.preventDefault();
@@ -184,6 +351,8 @@
       try { await createProject(name); } catch (error) { showStatus(error.message, true); }
     });
     $("code-editor").addEventListener("input", scheduleSave);
+    $("add-file").addEventListener("click", () => addFile().catch(error => showStatus(error.message, true)));
+    $("delete-file").addEventListener("click", () => deleteFile().catch(error => showStatus(error.message, true)));
     $("export-project").addEventListener("click", () => exportProject().catch(error => showStatus(error.message, true)));
     $("import-file").addEventListener("change", async event => {
       const file = event.target.files && event.target.files[0];
