@@ -217,7 +217,7 @@
     $("code-editor").focus();
     showStatus("새 파일을 만들었습니다: " + name);
   }
-  async function renameFile() {
+  async function openRenameDialog() {
     if (saveTimer) {
       clearTimeout(saveTimer);
       saveTimer = null;
@@ -227,9 +227,21 @@
     if (!project) return;
     const current = project.files.find(file => file.id === activeFileId);
     if (!current) return;
-    const input = window.prompt("새 파일 이름을 입력하세요.", current.name);
-    if (input === null) return;
-    const name = input.trim().split(/[\\/]/).pop();
+    $("rename-input").value = current.name;
+    $("rename-dialog").classList.remove("hidden");
+    $("rename-dialog").setAttribute("aria-hidden", "false");
+    requestAnimationFrame(() => $("rename-input").focus());
+  }
+  function closeRenameDialog() {
+    $("rename-dialog").classList.add("hidden");
+    $("rename-dialog").setAttribute("aria-hidden", "true");
+  }
+  async function commitRename(nameInput) {
+    const project = await getActiveProject();
+    if (!project) return;
+    const current = project.files.find(file => file.id === activeFileId);
+    if (!current) return;
+    const name = nameInput.trim().split(/[\\/]/).pop();
     if (!name || name.length > 100 || name === "." || name === "..") {
       showStatus("파일 이름을 확인해 주세요.", true);
       return;
@@ -242,6 +254,7 @@
     project.fileName = name;
     project.updatedAt = Date.now();
     await putProject(project);
+    closeRenameDialog();
     renderFiles(project);
     await refreshProjects();
     showStatus("파일 이름을 변경했습니다: " + name);
@@ -375,6 +388,15 @@
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && !$("project-dialog").classList.contains("hidden")) closeDialog();
     });
+    $("cancel-rename").addEventListener("click", closeRenameDialog);
+    $("rename-dialog").addEventListener("click", event => {
+      if (event.target === $("rename-dialog")) closeRenameDialog();
+    });
+    $("rename-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      try { await commitRename($("rename-input").value); }
+      catch (error) { showStatus(error.message, true); }
+    });
     $("project-form").addEventListener("submit", async event => {
       event.preventDefault();
       const name = $("project-name").value.trim();
@@ -384,7 +406,7 @@
     });
     $("code-editor").addEventListener("input", scheduleSave);
     $("add-file").addEventListener("click", () => addFile().catch(error => showStatus(error.message, true)));
-    $("rename-file").addEventListener("click", () => renameFile().catch(error => showStatus(error.message, true)));
+    $("rename-file").addEventListener("click", () => openRenameDialog().catch(error => showStatus(error.message, true)));
     $("delete-file").addEventListener("click", () => deleteFile().catch(error => showStatus(error.message, true)));
     $("export-project").addEventListener("click", () => exportProject().catch(error => showStatus(error.message, true)));
     $("import-file").addEventListener("change", async event => {
