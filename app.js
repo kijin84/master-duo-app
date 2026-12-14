@@ -41,6 +41,7 @@
     return { id: makeId("f"), name, content };
   }
   function normalizeProject(project) {
+    if (!Array.isArray(project.trashFiles)) project.trashFiles = [];
     if (!Array.isArray(project.files) || !project.files.length) {
       const legacyName = typeof project.fileName === "string" && project.fileName ? project.fileName : "main.js";
       const legacyContent = typeof project.content === "string" ? project.content : "";
@@ -108,6 +109,7 @@
     $("file-count").textContent = project.files.length + "개";
     $("file-label").textContent = project.files.find(file => file.id === activeFileId)?.name || "파일";
     $("delete-file").disabled = project.files.length <= 1;
+    $("trash-file-count").textContent = project.trashFiles.length ? String(project.trashFiles.length) : "";
   }
   async function createProject(name) {
     const now = Date.now();
@@ -269,8 +271,11 @@
     const project = await getActiveProject();
     if (!project || project.files.length <= 1) return;
     const current = project.files.find(file => file.id === activeFileId);
-    if (!window.confirm("'" + current.name + "' 파일을 삭제할까요?")) return;
+    if (!current) return;
+    if (!window.confirm("'" + current.name + "' 파일을 휴지통으로 이동할까요? 휴지통에서 복구할 수 있습니다.")) return;
     project.files = project.files.filter(file => file.id !== activeFileId);
+    project.trashFiles = Array.isArray(project.trashFiles) ? project.trashFiles : [];
+    project.trashFiles.unshift({ ...current, deletedAt: Date.now() });
     const next = project.files[0];
     project.activeFileId = next.id;
     project.fileName = next.name;
@@ -282,7 +287,56 @@
     $("save-state").textContent = "저장됨";
     renderFiles(project);
     await refreshProjects();
-    showStatus("파일을 삭제했습니다.");
+    showStatus("파일을 휴지통으로 이동했습니다. 휴지통에서 복구할 수 있습니다.");
+  }
+  function closeTrashDialog() {
+    $("trash-dialog").classList.add("hidden");
+    $("trash-dialog").setAttribute("aria-hidden", "true");
+  }
+  async function openTrashDialog() {
+    const project = await getActiveProject();
+    if (!project) return;
+    const list = $("trash-list");
+    list.innerHTML = "";
+    if (!project.trashFiles.length) {
+      list.innerHTML = '<p class="muted">휴지통이 비어 있습니다.</p>';
+    } else {
+      for (const file of project.trashFiles) {
+        const item = document.createElement("div");
+        item.className = "trash-item";
+        const info = document.createElement("span");
+        info.textContent = file.name;
+        const restore = document.createElement("button");
+        restore.type = "button";
+        restore.className = "secondary-button";
+        restore.textContent = "복구";
+        restore.addEventListener("click", () => restoreFile(file.id).catch(error => showStatus(error.message, true)));
+        item.append(info, restore);
+        list.appendChild(item);
+      }
+    }
+    $("trash-dialog").classList.remove("hidden");
+    $("trash-dialog").setAttribute("aria-hidden", "false");
+  }
+  async function restoreFile(fileId) {
+    const project = await getActiveProject();
+    if (!project) return;
+    project.trashFiles = Array.isArray(project.trashFiles) ? project.trashFiles : [];
+    const file = project.trashFiles.find(item => item.id === fileId);
+    if (!file) return;
+    if (project.files.some(item => item.name.toLowerCase() === file.name.toLowerCase())) {
+      showStatus("같은 이름의 파일이 있어 복구하지 않았습니다. 현재 파일 이름을 변경한 뒤 다시 시도해 주세요.", true);
+      return;
+    }
+    const restored = { id: file.id, name: file.name, content: file.content };
+    project.files.push(restored);
+    project.trashFiles = project.trashFiles.filter(item => item.id !== fileId);
+    project.updatedAt = Date.now();
+    await putProject(project);
+    renderFiles(project);
+    await refreshProjects();
+    await openTrashDialog();
+    showStatus("파일을 복구했습니다: " + restored.name);
   }
   function openDialog() {
     $("project-name").value = "";
@@ -390,6 +444,9 @@
       if (event.key === "Escape" && !$("project-dialog").classList.contains("hidden")) closeDialog();
     });
     $("cancel-rename").addEventListener("click", closeRenameDialog);
+    $("open-trash").addEventListener("click", () => openTrashDialog().catch(error => showStatus(error.message, true)));
+    $("close-trash").addEventListener("click", closeTrashDialog);
+    $("trash-dialog").addEventListener("click", event => { if (event.target === $("trash-dialog")) closeTrashDialog(); });
     $("rename-dialog").addEventListener("click", event => {
       if (event.target === $("rename-dialog")) closeRenameDialog();
     });
