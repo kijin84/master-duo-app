@@ -7,10 +7,10 @@
 
 .trash-list{display:grid;gap:8px;max-height:45vh;overflow:auto;margin-top:16px}.trash-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}.trash-item .secondary-button{padding:8px 12px;flex:0 0 auto}
 
-/* Project list actions */
-.project-row{display:flex;align-items:stretch;gap:4px;min-width:0}
-.project-row .project-item{flex:1;min-width:0;cursor:pointer}
-.project-delete{flex:0 0 34px;align-self:center;height:34px;border:1px solid transparent;border-radius:9px;background:transparent;color:#ffaaaa;font-size:21px;line-height:1;cursor:pointer}
-.project-delete:active{background:#482b36;border-color:#754451}
-.project-row:hover .project-delete,.project-row .project-delete:focus-visible{border-color:var(--line);background:var(--panel2)}
+
+/* Project list actions - always visible */
+.project-row{display:flex;align-items:center;gap:6px;width:100%;min-width:0}
+.project-row .project-item{flex:1 1 0;width:0;min-width:0;cursor:pointer}
+.project-row .project-delete{display:flex;align-items:center;justify-content:center;flex:0 0 48px;width:48px;height:36px;padding:0;border:1px solid #754451;border-radius:9px;background:#482b36;color:#ffb8c0;font-size:11px;font-weight:800;line-height:1;cursor:pointer;opacity:1;visibility:visible}
+.project-row .project-delete:active{background:#713b49}
 .danger-confirm{background:#a94352;color:#fff}
