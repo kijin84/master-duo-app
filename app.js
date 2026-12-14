@@ -506,7 +506,7 @@
 
   function appendRuntimeOutput(message) {
     const output = $("runtime-output");
-    const next = output.textContent === "실행 결과가 여기에 표시됩니다." ? String(message) : output.textContent + "\\n" + String(message);
+    const next = output.textContent === "실행 결과가 여기에 표시됩니다." ? String(message) : output.textContent + "\n" + String(message);
     output.textContent = next.length > 24000 ? next.slice(-24000) : next;
   }
   function finishRuntime(status) {
@@ -560,7 +560,6 @@
       "(async()=>{try{const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;const execute=new AsyncFunction('console',code);await execute(bridge);send('done','실행 완료')}catch(error){send('error',error&&error.stack?error.stack:error);send('done','실행 종료')}})();" +
       "})();</script></body></html>";
     frame.srcdoc = boot;
-    document.body.appendChild(frame);
     runtimeMessageHandler = function(event) {
       if (!runtimeFrame || event.source !== runtimeFrame.contentWindow) return;
       const data = event.data;
@@ -574,6 +573,7 @@
       }
     };
     window.addEventListener("message", runtimeMessageHandler);
+    document.body.appendChild(frame);
     runtimeTimer = setTimeout(() => {
       if (runId === runtimeRunId) {
         appendRuntimeOutput("실행 제한 시간(10초)을 초과했습니다. 실행 공간을 종료했습니다.");
