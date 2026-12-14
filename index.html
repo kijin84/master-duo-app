@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101522">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MASTER DUO">
+  <meta name="description" content="MASTER DUO — local-first mobile development workspace">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <title>MASTER DUO 2.0</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="MASTER DUO 홈"><span class="brand-mark">D</span><span>MASTER DUO<small>2.0 · LOCAL WORKSPACE</small></span></a>
+    <div class="status"><span class="status-dot"></span><span id="storage-status">기기 내 저장 준비</span></div>
+  </header>
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="section-heading"><span>내 프로젝트</span><button id="new-project" class="icon-button" aria-label="새 프로젝트">＋</button></div>
+      <div id="project-list" class="project-list"><p class="muted">프로젝트를 불러오는 중…</p></div>
+      <div class="sidebar-foot"><span class="tiny-dot"></span> 데이터는 이 기기에 저장됩니다</div>
+    </aside>
+    <section class="workspace">
+      <div class="welcome" id="welcome">
+        <div class="hero-mark">D</div>
+        <p class="eyebrow">YOUR PERSONAL BUILD SPACE</p>
+        <h1>생각을 만들고,<br>기기 안에서 실행하다.</h1>
+        <p class="intro">MASTER DUO는 프로젝트와 코드를 기기에 보관하는 개인 개발 공간입니다.</p>
+        <button id="welcome-create" class="primary-button">첫 프로젝트 만들기 <span>→</span></button>
+        <p class="hint">먼저 프로젝트 저장 기반을 구축합니다. 언어별 실행기는 검증 후 순차적으로 추가됩니다.</p>
+      </div>
+      <div class="editor-view hidden" id="editor-view">
+        <div class="project-header">
+          <div><p class="eyebrow">ACTIVE PROJECT</p><h1 id="active-project-name">프로젝트</h1></div>
+          <button id="export-project" class="secondary-button">내보내기 ↓</button>
+        </div>
+        <div class="editor-toolbar"><span id="file-label">main.js</span><span id="save-state">저장됨</span></div>
+        <textarea id="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="코드 편집기" placeholder="// 여기에 코드를 작성하세요."></textarea>
+        <div class="console-panel"><div class="console-title"><span>작업 상태</span><span class="runtime-pill">실행기 준비 중</span></div><p id="console-message">파일은 이 기기에 저장됩니다. 코드 실행 기능은 런타임 검증 후 활성화됩니다.</p></div>
+      </div>
+    </section>
+  </main>
+  <nav class="mobile-nav"><button id="mobile-projects">프로젝트</button><span>MASTER DUO</span><button id="mobile-new">＋ 새로 만들기</button></nav>
+  <dialog id="project-dialog">
+    <form method="dialog" id="project-form">
+      <p class="eyebrow">NEW WORKSPACE</p><h2>새 프로젝트</h2>
+      <label for="project-name">프로젝트 이름</label>
+      <input id="project-name" name="name" maxlength="48" placeholder="예: LOTTO AI LAB" required>
+      <div class="dialog-actions"><button value="cancel" class="secondary-button">취소</button><button id="create-confirm" value="create" class="primary-button">만들기</button></div>
+    </form>
+  </dialog>
+  <input id="import-file" type="file" accept=".duobundle,.json" hidden>
+  <script src="./app.js" defer></script>
+</body>
+</html>
