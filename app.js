@@ -8,6 +8,7 @@
   let activeId = null;
   let activeFileId = null;
   let saveTimer = null;
+  let pendingDeleteProjectId = null;
 
   function openDatabase() {
     return new Promise((resolve, reject) => {
@@ -83,11 +84,22 @@
     }
     for (const raw of projects) {
       const project = normalizeProject(raw);
+      const row = document.createElement("div");
+      row.className = "project-row";
       const button = document.createElement("button");
+      button.type = "button";
       button.className = "project-item" + (project.id === activeId ? " active" : "");
       button.innerHTML = escapeText(project.name) + '<small>파일 ' + project.files.length + '개 · ' + new Date(project.updatedAt).toLocaleDateString("ko-KR") + '</small>';
-      button.addEventListener("click", () => openProject(project.id));
-      list.appendChild(button);
+      button.addEventListener("click", () => openProject(project.id).catch(error => showStatus(error.message, true)));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "project-delete";
+      remove.setAttribute("aria-label", project.name + " 프로젝트 삭제");
+      remove.title = "프로젝트 삭제";
+      remove.textContent = "×";
+      remove.addEventListener("click", () => openProjectDeleteDialog(project.id, project.name));
+      row.append(button, remove);
+      list.appendChild(row);
     }
   }
   async function getActiveProject() {
@@ -350,6 +362,54 @@
     await openTrashDialog();
     showStatus("파일을 복구했습니다: " + restored.name);
   }
+  function openProjectDeleteDialog(projectId, projectName) {
+    pendingDeleteProjectId = projectId;
+    $("delete-project-name").textContent = projectName;
+    const overlay = $("delete-project-dialog");
+    overlay.classList.remove("hidden");
+    overlay.setAttribute("aria-hidden", "false");
+  }
+  function closeProjectDeleteDialog() {
+    pendingDeleteProjectId = null;
+    const overlay = $("delete-project-dialog");
+    overlay.classList.add("hidden");
+    overlay.setAttribute("aria-hidden", "true");
+  }
+  async function confirmDeleteProject() {
+    const projectId = pendingDeleteProjectId;
+    if (!projectId) return;
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      await saveActive();
+    }
+    const projects = await allProjects();
+    const target = projects.find(project => project.id === projectId);
+    if (!target) {
+      closeProjectDeleteDialog();
+      await refreshProjects();
+      return;
+    }
+    await transaction("readwrite", store => store.delete(projectId));
+    closeProjectDeleteDialog();
+    if (activeId === projectId) {
+      activeId = null;
+      activeFileId = null;
+      const remaining = (await allProjects()).sort((a,b) => b.updatedAt - a.updatedAt);
+      if (remaining.length) {
+        await openProject(remaining[0].id);
+      } else {
+        $("editor-view").classList.add("hidden");
+        $("welcome").classList.remove("hidden");
+        $("active-project-name").textContent = "프로젝트";
+        $("code-editor").value = "";
+        await refreshProjects();
+      }
+    } else {
+      await refreshProjects();
+    }
+    showStatus("프로젝트를 삭제했습니다: " + target.name);
+  }
   function openDialog() {
     $("project-name").value = "";
     const overlay = $("project-dialog");
@@ -449,6 +509,11 @@
       $("editor-view").classList.add("hidden");
     });
     $("cancel-project").addEventListener("click", closeDialog);
+    $("cancel-delete-project").addEventListener("click", closeProjectDeleteDialog);
+    $("confirm-delete-project").addEventListener("click", () => confirmDeleteProject().catch(error => showStatus(error.message, true)));
+    $("delete-project-dialog").addEventListener("click", event => {
+      if (event.target === $("delete-project-dialog")) closeProjectDeleteDialog();
+    });
     $("project-dialog").addEventListener("click", event => {
       if (event.target === $("project-dialog")) closeDialog();
     });
