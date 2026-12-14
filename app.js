@@ -294,29 +294,41 @@
     $("trash-dialog").setAttribute("aria-hidden", "true");
   }
   async function openTrashDialog() {
-    const project = await getActiveProject();
-    if (!project) return;
+    // Show the dialog immediately on the user gesture; load IndexedDB afterward.
+    const dialog = $("trash-dialog");
     const list = $("trash-list");
-    list.innerHTML = "";
-    if (!project.trashFiles.length) {
-      list.innerHTML = '<p class="muted">휴지통이 비어 있습니다.</p>';
-    } else {
-      for (const file of project.trashFiles) {
-        const item = document.createElement("div");
-        item.className = "trash-item";
-        const info = document.createElement("span");
-        info.textContent = file.name;
-        const restore = document.createElement("button");
-        restore.type = "button";
-        restore.className = "secondary-button";
-        restore.textContent = "복구";
-        restore.addEventListener("click", () => restoreFile(file.id).catch(error => showStatus(error.message, true)));
-        item.append(info, restore);
-        list.appendChild(item);
+    list.innerHTML = '<p class="muted">휴지통을 불러오는 중…</p>';
+    dialog.classList.remove("hidden");
+    dialog.setAttribute("aria-hidden", "false");
+    try {
+      const project = await getActiveProject();
+      if (!project) {
+        list.innerHTML = '<p class="muted">열린 프로젝트가 없습니다.</p>';
+        return;
       }
+      project.trashFiles = Array.isArray(project.trashFiles) ? project.trashFiles : [];
+      list.innerHTML = "";
+      if (!project.trashFiles.length) {
+        list.innerHTML = '<p class="muted">휴지통이 비어 있습니다.</p>';
+      } else {
+        for (const file of project.trashFiles) {
+          const item = document.createElement("div");
+          item.className = "trash-item";
+          const info = document.createElement("span");
+          info.textContent = file.name;
+          const restore = document.createElement("button");
+          restore.type = "button";
+          restore.className = "secondary-button";
+          restore.textContent = "복구";
+          restore.addEventListener("click", () => restoreFile(file.id).catch(error => showStatus(error.message, true)));
+          item.append(info, restore);
+          list.appendChild(item);
+        }
+      }
+    } catch (error) {
+      list.innerHTML = '<p class="muted">휴지통을 불러오지 못했습니다: ' + escapeText(error.message) + '</p>';
+      throw error;
     }
-    $("trash-dialog").classList.remove("hidden");
-    $("trash-dialog").setAttribute("aria-hidden", "false");
   }
   async function restoreFile(fileId) {
     const project = await getActiveProject();
