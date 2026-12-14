@@ -553,7 +553,7 @@
     $("stop-code").disabled = false;
 
     const workerSource = [
-      "const send=(type,value)=>self.postMessage({duoRuntime:true,type,value:String(value)});",
+      "const send=(type,value)=>self.postMessage({duoRuntime:true,type,value});",
       "const fmt=value=>{if(typeof value==='string')return value;try{const v=JSON.stringify(value);return v===undefined?String(value):v}catch(_){return String(value)}};",
       "const bridge={};['log','info','warn','error','debug'].forEach(type=>bridge[type]=(...args)=>send(type,args.map(fmt).join(' ')));",
       "try{Object.defineProperty(self,'fetch',{value:()=>Promise.reject(new Error('외부 네트워크 접근은 실행기에서 제한됩니다.')),configurable:false});}catch(_){}",
@@ -561,7 +561,7 @@
       "try{Object.defineProperty(self,'WebSocket',{value:undefined,configurable:false});}catch(_){}",
       "try{Object.defineProperty(self,'EventSource',{value:undefined,configurable:false});}catch(_){}",
       "try{Object.defineProperty(self,'importScripts',{value:()=>{throw new Error('외부 스크립트 로드는 제한됩니다.')},configurable:false});}catch(_){}",
-      "self.onmessage=async event=>{const code=event.data&&event.data.code||'';try{const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;const execute=new AsyncFunction('console',code);await execute(bridge);send('done','실행 완료')}catch(error){send('error',error&&error.stack?error.stack:error&&error.message?error.message:String(error));send('done','실행 종료')}};"
+      "self.onmessage=async event=>{const code=event.data&&event.data.code||'';try{const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;const execute=new AsyncFunction('console',code);await execute(bridge);send('done','실행 완료')}catch(error){const detail={name:error&&error.name?String(error.name):'Error',message:error&&error.message?String(error.message):typeof error==='string'?error:fmt(error),stack:error&&error.stack?String(error.stack):''};send('error',detail);send('done','실행 종료')}};"
     ].join("\n");
     try {
       const blob = new Blob([workerSource], {type:"text/javascript"});
@@ -577,7 +577,15 @@
           runtimeHadError = true;
           if (!runtimeErrorShown) {
             runtimeErrorShown = true;
-            appendRuntimeOutput("[ERROR]\n" + data.value + "\n파일: " + runtimeFileName + "\n상태: 실행 종료");
+            const detail = data.value && typeof data.value === "object"
+              ? data.value
+              : { name: "Error", message: String(data.value || "실행 중 오류가 발생했습니다."), stack: "" };
+            const errorName = detail.name ? String(detail.name) : "Error";
+            const errorMessage = detail.message ? String(detail.message) : "실행 중 오류가 발생했습니다.";
+            const errorStack = detail.stack ? String(detail.stack) : "";
+            appendRuntimeOutput("[ERROR] " + errorName + ": " + errorMessage
+              + (errorStack && !errorStack.includes(errorMessage) ? "\n" + errorStack : "")
+              + "\n파일: " + runtimeFileName + "\n상태: 실행 종료");
           }
         } else {
           appendRuntimeOutput((data.type || "log").toUpperCase() + ": " + data.value);
