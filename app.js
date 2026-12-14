@@ -10,6 +10,8 @@
   let saveTimer = null;
   let pendingDeleteProjectId = null;
   let runtimeFrame = null;
+  let runtimeWorker = null;
+  let runtimeWorkerUrl = null;
   let runtimeTimer = null;
   let runtimeRunId = 0;
   let runtimeHadError = false;
@@ -513,7 +515,9 @@
   }
   function finishRuntime(status) {
     if (runtimeTimer) { clearTimeout(runtimeTimer); runtimeTimer = null; }
-    if (runtimeMessageHandler) { window.removeEventListener("message", runtimeMessageHandler); runtimeMessageHandler = null; }
+    if (runtimeMessageHandler) { runtimeWorker?.removeEventListener("message", runtimeMessageHandler); runtimeMessageHandler = null; }
+    if (runtimeWorker) { runtimeWorker.terminate(); runtimeWorker = null; }
+    if (runtimeWorkerUrl) { URL.revokeObjectURL(runtimeWorkerUrl); runtimeWorkerUrl = null; }
     if (runtimeFrame) { runtimeFrame.remove(); runtimeFrame = null; }
     $("run-code").disabled = false;
     $("stop-code").disabled = true;
@@ -544,56 +548,60 @@
     runtimeErrorShown = false;
     runtimeFileName = fileName;
     $("runtime-output").textContent = "";
-    $("runtime-pill").textContent = "실행 중…";
+    $("runtime-pill").textContent = "별도 실행 스레드 준비 중…";
     $("run-code").disabled = true;
     $("stop-code").disabled = false;
-    const bytes = new TextEncoder().encode($("code-editor").value);
-    let binary = "";
-    for (const byte of bytes) binary += String.fromCharCode(byte);
-    const encoded = btoa(binary);
-    const frame = document.createElement("iframe");
-    frame.setAttribute("sandbox", "allow-scripts");
-    frame.setAttribute("title", "격리된 JavaScript 실행 공간");
-    frame.setAttribute("aria-hidden", "true");
-    frame.style.cssText = "position:fixed;width:1px;height:1px;left:-10px;bottom:-10px;border:0;opacity:0;pointer-events:none";
-    runtimeFrame = frame;
-    const boot = "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; connect-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'\"></head><body><script>" +
-      "(() => {" +
-      "const send=(type,value)=>parent.postMessage({duoRuntime:true,type,value:String(value)},'*');" +
-      "const fmt=value=>{if(typeof value==='string')return value;try{const v=JSON.stringify(value);return v===undefined?String(value):v}catch(_){return String(value)}};" +
-      "const bridge={};['log','info','warn','error','debug'].forEach(type=>bridge[type]=(...args)=>send(type,args.map(fmt).join(' ')));" +
-      "window.console=bridge;" +
-      "window.onerror=(message,source,line,column,error)=>send('error',error&&error.stack?error.stack:message+' ('+line+':'+column+')');" +
-      "window.onunhandledrejection=event=>send('error',event.reason&&event.reason.stack?event.reason.stack:fmt(event.reason));" +
-      "const code=new TextDecoder().decode(Uint8Array.from(atob('" + encoded + "'),c=>c.charCodeAt(0)));" +
-      "(async()=>{try{const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;const execute=new AsyncFunction('console',code);await execute(bridge);send('done','실행 완료')}catch(error){send('error',error&&error.message?error.message:String(error));send('done','실행 종료')}})();" +
-      "})();</script></body></html>";
-    frame.srcdoc = boot;
-    runtimeMessageHandler = function(event) {
-      if (!runtimeFrame || event.source !== runtimeFrame.contentWindow) return;
-      const data = event.data;
-      if (!data || data.duoRuntime !== true || runId !== runtimeRunId) return;
-      if (data.type === "done") {
-        if (!runtimeHadError) appendRuntimeOutput(data.value || "실행 완료");
-        finishRuntime(runtimeHadError ? "오류 발생" : "실행 완료");
-      } else if (data.type === "error") {
-        runtimeHadError = true;
-        if (!runtimeErrorShown) {
-          runtimeErrorShown = true;
-          appendRuntimeOutput("[ERROR]\n" + data.value + "\n파일: " + runtimeFileName + "\n상태: 실행 종료");
+
+    const workerSource = [
+      "const send=(type,value)=>self.postMessage({duoRuntime:true,type,value:String(value)});",
+      "const fmt=value=>{if(typeof value==='string')return value;try{const v=JSON.stringify(value);return v===undefined?String(value):v}catch(_){return String(value)}};",
+      "const bridge={};['log','info','warn','error','debug'].forEach(type=>bridge[type]=(...args)=>send(type,args.map(fmt).join(' ')));",
+      "try{Object.defineProperty(self,'fetch',{value:()=>Promise.reject(new Error('외부 네트워크 접근은 실행기에서 제한됩니다.')),configurable:false});}catch(_){}",
+      "try{Object.defineProperty(self,'XMLHttpRequest',{value:undefined,configurable:false});}catch(_){}",
+      "try{Object.defineProperty(self,'WebSocket',{value:undefined,configurable:false});}catch(_){}",
+      "try{Object.defineProperty(self,'EventSource',{value:undefined,configurable:false});}catch(_){}",
+      "try{Object.defineProperty(self,'importScripts',{value:()=>{throw new Error('외부 스크립트 로드는 제한됩니다.')},configurable:false});}catch(_){}",
+      "self.onmessage=async event=>{const code=event.data&&event.data.code||'';try{const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;const execute=new AsyncFunction('console',code);await execute(bridge);send('done','실행 완료')}catch(error){send('error',error&&error.stack?error.stack:error&&error.message?error.message:String(error));send('done','실행 종료')}};"
+    ].join("\n");
+    try {
+      const blob = new Blob([workerSource], {type:"text/javascript"});
+      runtimeWorkerUrl = URL.createObjectURL(blob);
+      runtimeWorker = new Worker(runtimeWorkerUrl);
+      runtimeMessageHandler = function(event) {
+        const data = event.data;
+        if (!data || data.duoRuntime !== true || runId !== runtimeRunId) return;
+        if (data.type === "done") {
+          if (!runtimeHadError) appendRuntimeOutput(data.value || "실행 완료");
+          finishRuntime(runtimeHadError ? "오류 발생" : "실행 완료");
+        } else if (data.type === "error") {
+          runtimeHadError = true;
+          if (!runtimeErrorShown) {
+            runtimeErrorShown = true;
+            appendRuntimeOutput("[ERROR]\n" + data.value + "\n파일: " + runtimeFileName + "\n상태: 실행 종료");
+          }
+        } else {
+          appendRuntimeOutput((data.type || "log").toUpperCase() + ": " + data.value);
         }
-      } else {
-        appendRuntimeOutput((data.type || "log").toUpperCase() + ": " + data.value);
-      }
-    };
-    window.addEventListener("message", runtimeMessageHandler);
-    document.body.appendChild(frame);
-    runtimeTimer = setTimeout(() => {
-      if (runId === runtimeRunId) {
-        appendRuntimeOutput("실행 제한 시간(10초)을 초과했습니다. 실행 공간을 종료했습니다.");
-        finishRuntime("시간 초과");
-      }
-    }, 10000);
+      };
+      runtimeWorker.addEventListener("message", runtimeMessageHandler);
+      runtimeWorker.addEventListener("error", event => {
+        if (runId !== runtimeRunId) return;
+        runtimeHadError = true;
+        appendRuntimeOutput("[ERROR]\n" + (event.message || "Worker 실행 오류") + "\n파일: " + runtimeFileName + "\n상태: 실행 종료");
+        finishRuntime("실행기 오류");
+      }, {once:true});
+      runtimeWorker.postMessage({code:$("code-editor").value});
+      $("runtime-pill").textContent = "실행 중…";
+      runtimeTimer = setTimeout(() => {
+        if (runId === runtimeRunId) {
+          appendRuntimeOutput("실행 제한 시간(10초)을 초과했습니다. 별도 실행 스레드를 종료했습니다.");
+          finishRuntime("시간 초과");
+        }
+      }, 10000);
+    } catch (error) {
+      appendRuntimeOutput("실행기 오류: " + error.message);
+      finishRuntime("실행기 오류");
+    }
   }
   async function init() {
     $("new-project").addEventListener("click", openDialog);
