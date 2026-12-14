@@ -521,13 +521,10 @@
   }
   function showErrorJump(line, column) {
     if (!Number.isInteger(line) || line < 1) return;
-    let button = $("error-location-jump");
-    if (!button) {
-      button = document.createElement("button");
-      button.id = "error-location-jump";
-      button.type = "button";
-      button.className = "error-location-jump";
-      $("runtime-output").insertAdjacentElement("afterend", button);
+    const button = $("error-location-jump");
+    if (!button) return;
+    if (button.dataset.jumpBound !== "true") {
+      button.dataset.jumpBound = "true";
       button.addEventListener("click", async () => {
         if (!runtimeErrorLine || !runtimeErrorFileId) return;
         try {
@@ -641,10 +638,7 @@
             const locationMatch = errorStack.match(/(?:blob:[^\s)]+|master-duo-user-code\.js):(\d+):(\d+)/);
             const errorLine = locationMatch ? Math.max(1, Number(locationMatch[1]) - 11) : 0;
             const errorColumn = locationMatch ? Number(locationMatch[2]) : 0;
-          const errorLine = locationMatch ? Math.max(1, Number(locationMatch[1]) - 11) : 0;
-          const errorColumn = locationMatch ? Number(locationMatch[2]) : 0;
-          const errorLocation = locationMatch ? "\n위치: " + errorLine + "행 " + errorColumn + "열" : "";
-          if (locationMatch) showErrorJump(errorLine, errorColumn);
+            const errorLocation = locationMatch ? "\n위치: " + errorLine + "행 " + errorColumn + "열" : "";
             if (locationMatch) showErrorJump(errorLine, errorColumn);
             appendRuntimeOutput("[ERROR] " + errorName + ": " + errorMessage
               + errorLocation
