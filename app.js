@@ -243,7 +243,7 @@
   }
   function openDialog() {
     $("project-name").value = "";
-    $("project-dialog").showModal();
+    const dialog = $("project-dialog");\n    if (!dialog.open) dialog.showModal();
     $("project-name").focus();
   }
   async function exportProject() {
