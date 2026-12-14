@@ -597,7 +597,14 @@
       runtimeWorker.addEventListener("error", event => {
         if (runId !== runtimeRunId) return;
         runtimeHadError = true;
-        appendRuntimeOutput("[ERROR]\n" + (event.message || "Worker 실행 오류") + "\n파일: " + runtimeFileName + "\n상태: 실행 종료");
+        if (!runtimeErrorShown) {
+          runtimeErrorShown = true;
+          const err = event.error;
+          const name = err && err.name ? String(err.name) : "WorkerError";
+          const message = err && err.message ? String(err.message) : (event.message ? String(event.message) : "Worker 실행 오류");
+          const stack = err && err.stack ? String(err.stack) : "";
+          appendRuntimeOutput("[ERROR] " + name + ": " + message + (stack ? "\n" + stack : "") + "\n파일: " + runtimeFileName + "\n상태: 실행 종료");
+        }
         finishRuntime("실행기 오류");
       }, {once:true});
       runtimeWorker.postMessage({code:$("code-editor").value});
