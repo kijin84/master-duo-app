@@ -17,6 +17,10 @@
   let runtimeHadError = false;
   let runtimeErrorShown = false;
   let runtimeFileName = "";
+  let runtimeErrorLine = 0;
+  let runtimeErrorColumn = 0;
+  let runtimeErrorFileId = null;
+  let runtimeRunFileId = null;
   let runtimeMessageHandler = null;
 
   function openDatabase() {
@@ -508,6 +512,49 @@
   }
 
 
+  function hideErrorJump() {
+    const button = $("error-location-jump");
+    if (button) button.classList.add("hidden");
+    runtimeErrorLine = 0;
+    runtimeErrorColumn = 0;
+    runtimeErrorFileId = null;
+  }
+  function showErrorJump(line, column) {
+    if (!Number.isInteger(line) || line < 1) return;
+    let button = $("error-location-jump");
+    if (!button) {
+      button = document.createElement("button");
+      button.id = "error-location-jump";
+      button.type = "button";
+      button.className = "error-location-jump";
+      $("runtime-output").insertAdjacentElement("afterend", button);
+      button.addEventListener("click", async () => {
+        if (!runtimeErrorLine || !runtimeErrorFileId) return;
+        try {
+          if (activeFileId !== runtimeErrorFileId) await switchFile(runtimeErrorFileId);
+          const editor = $("code-editor");
+          const sourceLines = editor.value.split("\n");
+          const targetLine = Math.min(runtimeErrorLine, sourceLines.length);
+          let offset = 0;
+          for (let i = 0; i < targetLine - 1; i++) offset += sourceLines[i].length + 1;
+          const lineText = sourceLines[targetLine - 1] || "";
+          const start = offset + Math.min(Math.max(0, runtimeErrorColumn - 1), lineText.length);
+          editor.focus();
+          editor.setSelectionRange(start, Math.min(offset + lineText.length, start + 1));
+          const lineHeight = parseFloat(getComputedStyle(editor).lineHeight) || 22;
+          editor.scrollTop = Math.max(0, (targetLine - 1) * lineHeight - editor.clientHeight / 2);
+          $("runtime-pill").textContent = "오류 위치로 이동됨";
+        } catch (error) {
+          showStatus("오류 위치로 이동하지 못했습니다: " + error.message, true);
+        }
+      });
+    }
+    runtimeErrorLine = line;
+    runtimeErrorColumn = Math.max(1, Number(column) || 1);
+    runtimeErrorFileId = runtimeRunFileId;
+    button.textContent = "오류 위치로 이동 · " + line + "행 " + runtimeErrorColumn + "열";
+    button.classList.remove("hidden");
+  }
   function appendRuntimeOutput(message) {
     const output = $("runtime-output");
     const next = output.textContent === "실행 결과가 여기에 표시됩니다." ? String(message) : output.textContent + "\n" + String(message);
@@ -547,6 +594,8 @@
     runtimeHadError = false;
     runtimeErrorShown = false;
     runtimeFileName = fileName;
+    runtimeRunFileId = activeFileId;
+    hideErrorJump();
     $("runtime-output").textContent = "";
     $("runtime-pill").textContent = "별도 실행 스레드 준비 중…";
     $("run-code").disabled = true;
@@ -590,7 +639,13 @@
             const errorMessage = detail.message ? String(detail.message) : "실행 중 오류가 발생했습니다.";
             const errorStack = detail.stack ? String(detail.stack) : "";
             const locationMatch = errorStack.match(/(?:blob:[^\s)]+|master-duo-user-code\.js):(\d+):(\d+)/);
-            const errorLocation = locationMatch ? "\n위치: " + Math.max(1, Number(locationMatch[1]) - 11) + "행 " + locationMatch[2] + "열" : "";
+            const errorLine = locationMatch ? Math.max(1, Number(locationMatch[1]) - 11) : 0;
+            const errorColumn = locationMatch ? Number(locationMatch[2]) : 0;
+          const errorLine = locationMatch ? Math.max(1, Number(locationMatch[1]) - 11) : 0;
+          const errorColumn = locationMatch ? Number(locationMatch[2]) : 0;
+          const errorLocation = locationMatch ? "\n위치: " + errorLine + "행 " + errorColumn + "열" : "";
+          if (locationMatch) showErrorJump(errorLine, errorColumn);
+            if (locationMatch) showErrorJump(errorLine, errorColumn);
             appendRuntimeOutput("[ERROR] " + errorName + ": " + errorMessage
               + errorLocation
               + (errorStack && !errorStack.includes(errorMessage) ? "\n" + errorStack : "")
