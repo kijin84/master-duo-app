@@ -35,3 +35,5 @@
 
 .run-button,.stop-button{position:relative;z-index:5;pointer-events:auto;touch-action:manipulation;min-height:38px;min-width:58px}
 .runtime-actions{position:relative;z-index:5;pointer-events:auto}
+
+.error-location-jump{display:block;margin:10px 0 0;padding:10px 13px;border:1px solid #805d37;border-radius:9px;background:#302619;color:#ffd18a;font-size:12px;font-weight:700;text-align:left}.error-location-jump.hidden{display:none!important}.error-location-jump:active{transform:translateY(1px)}
