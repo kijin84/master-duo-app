@@ -111,7 +111,9 @@
   }
   async function createProject(name) {
     const now = Date.now();
-    const firstFile = makeFile("main.js", "// " + name.trim() + "\n// MASTER DUO 2.0\n");
+    const firstFile = makeFile("main.js", "// " + name.trim() + "
+// MASTER DUO 2.0
+");
     const project = {
       id: makeId(), name: name.trim(), createdAt: now, updatedAt: now,
       files: [firstFile], activeFileId: firstFile.id,
@@ -243,7 +245,8 @@
   }
   function openDialog() {
     $("project-name").value = "";
-    const dialog = $("project-dialog");\n    if (!dialog.open) dialog.showModal();
+    const dialog = $("project-dialog");
+    if (!dialog.open) dialog.showModal();
     $("project-name").focus();
   }
   async function exportProject() {
@@ -342,8 +345,15 @@
       $("welcome").classList.remove("hidden");
       $("editor-view").classList.add("hidden");
     });
+    $("cancel-project").addEventListener("click", () => {
+      const dialog = $("project-dialog");
+      if (dialog.open) dialog.close();
+    });
+    $("project-dialog").addEventListener("cancel", event => {
+      event.preventDefault();
+      $("project-dialog").close();
+    });
     $("project-form").addEventListener("submit", async event => {
-      if (event.submitter && event.submitter.value === "cancel") return;
       event.preventDefault();
       const name = $("project-name").value.trim();
       if (!name) return;
