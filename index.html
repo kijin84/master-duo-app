@@ -38,6 +38,16 @@
           <div class="project-actions"><label for="import-file" class="secondary-button import-label">가져오기 ↑</label><button id="export-project" class="secondary-button">내보내기 ↓</button></div>
         </div>
         <div id="import-status" class="import-status hidden" role="status" aria-live="polite"></div>
+        <section class="file-explorer" aria-label="프로젝트 파일 탐색기">
+          <div class="file-explorer-head">
+            <div class="file-explorer-title"><span>파일 탐색기</span><small id="file-count">1개</small></div>
+            <div class="file-explorer-actions">
+              <button id="add-file" class="file-action" type="button">＋ 파일</button>
+              <button id="delete-file" class="file-action danger" type="button" disabled>삭제</button>
+            </div>
+          </div>
+          <div id="file-list" class="file-list"></div>
+        </section>
         <div class="editor-toolbar"><span id="file-label">main.js</span><span id="save-state">저장됨</span></div>
         <textarea id="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="코드 편집기" placeholder="// 여기에 코드를 작성하세요."></textarea>
         <div class="console-panel"><div class="console-title"><span>작업 상태</span><span class="runtime-pill">실행기 준비 중</span></div><p id="console-message">파일은 이 기기에 저장됩니다. 코드 실행 기능은 런타임 검증 후 활성화됩니다.</p></div>
