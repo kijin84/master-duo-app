@@ -119,7 +119,14 @@
   async function importProjects(file) {
     if (!file) return;
     if (file.size > 20 * 1024 * 1024) throw new Error("백업 파일은 20MB 이하만 가져올 수 있습니다.");
-    const raw = await file.text();
+    const raw = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("선택한 파일을 읽지 못했습니다. 파일 앱에서 다시 선택해 주세요."));
+      reader.onabort = () => reject(new Error("파일 읽기가 취소되었습니다."));
+      reader.readAsText(file, "UTF-8");
+    });
+    if (!raw.trim()) throw new Error("선택한 파일이 비어 있습니다.");
     let bundle;
     try { bundle = JSON.parse(raw); } catch { throw new Error("JSON 백업 파일을 읽을 수 없습니다."); }
     if (!bundle || bundle.format !== "master-duo-bundle" || bundle.format_version !== 1 || !Array.isArray(bundle.projects) || bundle.projects.length < 1 || bundle.projects.length > 100) {
@@ -173,9 +180,18 @@
     $("export-project").addEventListener("click", () => exportProject().catch(error => showStatus(error.message, true)));
     $("import-file").addEventListener("change", async event => {
       const file = event.target.files && event.target.files[0];
-      try { await importProjects(file); }
-      catch (error) { showStatus(error.message, true); }
-      finally { event.target.value = ""; }
+      if (!file) {
+        showStatus("파일이 선택되지 않았습니다.", true);
+        return;
+      }
+      showStatus("선택됨: " + file.name + " · 읽는 중…");
+      try {
+        await importProjects(file);
+      } catch (error) {
+        showStatus("가져오기 실패: " + error.message, true);
+      } finally {
+        event.target.value = "";
+      }
     });
   }
   if ("serviceWorker" in navigator) {
