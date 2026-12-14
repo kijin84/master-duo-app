@@ -42,6 +42,13 @@
     $("storage-status").textContent = message;
     $("storage-status").style.color = error ? "#ff9b9b" : "";
   }
+  function showImportStatus(message, error = false) {
+    const status = $("import-status");
+    if (!status) return;
+    status.textContent = message;
+    status.classList.remove("hidden", "success", "error");
+    status.classList.add(error ? "error" : "success");
+  }
   function escapeText(value) {
     return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   }
@@ -150,7 +157,7 @@
     }
     for (const project of imported) await putProject(project);
     await openProject(imported[0].id);
-    showStatus(imported.length + "개 프로젝트 가져오기 완료");
+    showImportStatus("가져오기 완료! " + imported.length + "개 프로젝트를 추가했고, 첫 프로젝트를 열었습니다.");
   }
 
   async function init() {
@@ -181,14 +188,14 @@
     $("import-file").addEventListener("change", async event => {
       const file = event.target.files && event.target.files[0];
       if (!file) {
-        showStatus("파일이 선택되지 않았습니다.", true);
+        showImportStatus("파일이 선택되지 않았습니다. 다시 선택해 주세요.", true);
         return;
       }
-      showStatus("선택됨: " + file.name + " · 읽는 중…");
+      showImportStatus("파일 선택됨: " + file.name + " · 가져오는 중…");
       try {
         await importProjects(file);
       } catch (error) {
-        showStatus("가져오기 실패: " + error.message, true);
+        showImportStatus("가져오기 실패: " + error.message, true);
       } finally {
         event.target.value = "";
       }
