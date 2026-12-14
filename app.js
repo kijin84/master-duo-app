@@ -589,8 +589,8 @@
             const errorName = detail.name ? String(detail.name) : "Error";
             const errorMessage = detail.message ? String(detail.message) : "실행 중 오류가 발생했습니다.";
             const errorStack = detail.stack ? String(detail.stack) : "";
-            const locationMatch = errorStack.match(/master-duo-user-code\.js:(\d+):(\d+)/);
-            const errorLocation = locationMatch ? "\n위치: " + Math.max(1, Number(locationMatch[1]) - 1) + "행 " + locationMatch[2] + "열" : "";
+            const locationMatch = errorStack.match(/(?:blob:[^\\s)]+|master-duo-user-code\\.js):(\\d+):(\\d+)/);
+            const errorLocation = locationMatch ? "\\n위치: " + Math.max(1, Number(locationMatch[1]) - 11) + "행 " + locationMatch[2] + "열" : "";
             appendRuntimeOutput("[ERROR] " + errorName + ": " + errorMessage
               + errorLocation
               + (errorStack && !errorStack.includes(errorMessage) ? "\n" + errorStack : "")
@@ -610,7 +610,9 @@
           const name = err && err.name ? String(err.name) : "WorkerError";
           const message = err && err.message ? String(err.message) : (event.message ? String(event.message) : "Worker 실행 오류");
           const stack = err && err.stack ? String(err.stack) : "";
-          appendRuntimeOutput("[ERROR] " + name + ": " + message + (stack ? "\n" + stack : "") + "\n파일: " + runtimeFileName + "\n상태: 실행 종료");
+          const locationMatch = stack.match(/(?:blob:[^\\s)]+|master-duo-user-code\\.js):(\\d+):(\\d+)/);
+          const errorLocation = locationMatch ? "\\n위치: " + Math.max(1, Number(locationMatch[1]) - 11) + "행 " + locationMatch[2] + "열" : "";
+          appendRuntimeOutput("[ERROR] " + name + ": " + message + errorLocation + (stack ? "\\n" + stack : "") + "\\n파일: " + runtimeFileName + "\\n상태: 실행 종료");
         }
         finishRuntime("실행기 오류");
       }, {once:true});
