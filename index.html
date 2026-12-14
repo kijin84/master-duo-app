@@ -45,7 +45,7 @@
               <button id="add-file" class="file-action" type="button">＋ 파일</button>
               <button id="rename-file" class="file-action" type="button">이름 변경</button>
               <button id="delete-file" class="file-action danger" type="button" disabled>삭제</button>
-              <button id="open-trash" class="file-action" type="button">휴지통 <span id="trash-file-count"></span></button>
+              <button id="open-trash" class="file-action" type="button" onclick="(function(){var d=document.getElementById('trash-dialog');d.classList.remove('hidden');d.setAttribute('aria-hidden','false');document.getElementById('trash-list').innerHTML='<p class=&quot;muted&quot;>휴지통을 불러오는 중…</p>';})()">휴지통 <span id="trash-file-count"></span></button>
             </div>
           </div>
           <div id="file-list" class="file-list"></div>
