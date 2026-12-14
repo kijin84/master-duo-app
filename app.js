@@ -523,6 +523,31 @@
     const preview = $("error-line-preview");
     if (preview) preview.classList.add("hidden");
   }
+  function renderErrorLinePreview(line, column, lineText) {
+    const preview = $("error-line-preview");
+    const label = $("error-line-label");
+    const code = $("error-line-code");
+    if (!preview || !label || !code) return false;
+
+    label.textContent = "오류 코드 · " + line + "행 · " + column + "열";
+    const source = String(lineText || "");
+    const index = Math.min(Math.max(0, Number(column) - 1), Math.max(0, source.length - 1));
+    code.replaceChildren();
+    code.append(document.createTextNode(source.slice(0, index)));
+    if (source.length) {
+      const mark = document.createElement("span");
+      mark.className = "error-char-highlight";
+      mark.textContent = source.charAt(index);
+      code.append(mark);
+      code.append(document.createTextNode(source.slice(index + 1)));
+    } else {
+      code.textContent = "(빈 줄)";
+    }
+    preview.classList.remove("hidden");
+    preview.style.display = "block";
+    return true;
+  }
+
   function showErrorJump(line, column) {
     if (!Number.isInteger(line) || line < 1) return;
     const button = $("error-location-jump");
@@ -544,15 +569,7 @@
           editor.focus({ preventScroll: true });
           editor.setSelectionRange(charPosition, Math.min(editor.value.length, charPosition + 1), "forward");
           editor.scrollTop = Math.max(0, (targetLine - 1) * (parseFloat(getComputedStyle(editor).lineHeight) || 22) - editor.clientHeight / 2);
-          const preview = $("error-line-preview");
-          const previewLabel = $("error-line-label");
-          const previewCode = $("error-line-code");
-          if (preview && previewLabel && previewCode) {
-            previewLabel.textContent = "오류 코드 · " + targetLine + "행";
-            previewCode.textContent = lineText || "(빈 줄)";
-            preview.classList.remove("hidden");
-            preview.style.display = "block";
-          }
+          renderErrorLinePreview(targetLine, runtimeErrorColumn, lineText);
           $("runtime-pill").textContent = "오류 코드 한 줄 표시됨";
         } catch (error) {
           showStatus("오류 위치로 이동하지 못했습니다: " + error.message, true);
@@ -568,15 +585,7 @@
     button.classList.remove("hidden");
 
     // 오류 감지 즉시 전체 오류 행을 표시해 iOS 버튼 탭 동작에 의존하지 않는다.
-    const preview = $("error-line-preview");
-    const previewLabel = $("error-line-label");
-    const previewCode = $("error-line-code");
-    if (preview && previewLabel && previewCode) {
-      previewLabel.textContent = "오류 코드 · " + line + "행";
-      previewCode.textContent = runtimeErrorSourceLine || "(빈 줄)";
-      preview.classList.remove("hidden");
-      preview.style.display = "block";
-    } else {
+    if (!renderErrorLinePreview(line, runtimeErrorColumn, runtimeErrorSourceLine)) {
       appendRuntimeOutput("오류 코드 · " + line + "행: " + (runtimeErrorSourceLine || "(빈 줄)"));
     }
   }
