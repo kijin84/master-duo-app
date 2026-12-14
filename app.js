@@ -513,6 +513,35 @@
   }
 
 
+  function updateEditorErrorHighlight() {
+    const editor = $("code-editor");
+    if (!editor || !editor.dataset.errorLine) return;
+    const line = Math.max(1, Number(editor.dataset.errorLine) || 1);
+    const styles = getComputedStyle(editor);
+    const lineHeight = parseFloat(styles.lineHeight) || 22;
+    const paddingTop = parseFloat(styles.paddingTop) || 0;
+    const top = paddingTop + (line - 1) * lineHeight - editor.scrollTop;
+    editor.style.setProperty("--error-line-top", top + "px");
+    editor.style.setProperty("--error-line-height", lineHeight + "px");
+    editor.classList.add("error-line-active");
+  }
+
+  function setEditorErrorHighlight(line) {
+    const editor = $("code-editor");
+    if (!editor) return;
+    editor.dataset.errorLine = String(line);
+    updateEditorErrorHighlight();
+  }
+
+  function clearEditorErrorHighlight() {
+    const editor = $("code-editor");
+    if (!editor) return;
+    delete editor.dataset.errorLine;
+    editor.classList.remove("error-line-active");
+    editor.style.removeProperty("--error-line-top");
+    editor.style.removeProperty("--error-line-height");
+  }
+
   function hideErrorJump() {
     const button = $("error-location-jump");
     if (button) button.classList.add("hidden");
@@ -760,7 +789,7 @@
       closeDialog();
       try { await createProject(name); } catch (error) { showStatus(error.message, true); }
     });
-    $("code-editor").addEventListener("input", scheduleSave);
+    $("code-editor").addEventListener("input", scheduleSave);\n    $("code-editor").addEventListener("scroll", updateEditorErrorHighlight, { passive: true });
     // Capture taps at document level so mobile browser button quirks cannot swallow the action.
     document.addEventListener("click", event => {
       const target = event.target instanceof Element ? event.target.closest("#run-code, #stop-code") : null;
