@@ -217,6 +217,35 @@
     $("code-editor").focus();
     showStatus("새 파일을 만들었습니다: " + name);
   }
+  async function renameFile() {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      await saveActive();
+    }
+    const project = await getActiveProject();
+    if (!project) return;
+    const current = project.files.find(file => file.id === activeFileId);
+    if (!current) return;
+    const input = window.prompt("새 파일 이름을 입력하세요.", current.name);
+    if (input === null) return;
+    const name = input.trim().split(/[\\/]/).pop();
+    if (!name || name.length > 100 || name === "." || name === "..") {
+      showStatus("파일 이름을 확인해 주세요.", true);
+      return;
+    }
+    if (project.files.some(file => file.id !== current.id && file.name.toLowerCase() === name.toLowerCase())) {
+      showStatus("같은 이름의 파일이 이미 있습니다.", true);
+      return;
+    }
+    current.name = name;
+    project.fileName = name;
+    project.updatedAt = Date.now();
+    await putProject(project);
+    renderFiles(project);
+    await refreshProjects();
+    showStatus("파일 이름을 변경했습니다: " + name);
+  }
   async function deleteFile() {
     if (saveTimer) {
       clearTimeout(saveTimer);
@@ -355,6 +384,7 @@
     });
     $("code-editor").addEventListener("input", scheduleSave);
     $("add-file").addEventListener("click", () => addFile().catch(error => showStatus(error.message, true)));
+    $("rename-file").addEventListener("click", () => renameFile().catch(error => showStatus(error.message, true)));
     $("delete-file").addEventListener("click", () => deleteFile().catch(error => showStatus(error.message, true)));
     $("export-project").addEventListener("click", () => exportProject().catch(error => showStatus(error.message, true)));
     $("import-file").addEventListener("change", async event => {
