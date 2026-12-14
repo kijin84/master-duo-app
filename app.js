@@ -535,12 +535,13 @@
           let offset = 0;
           for (let i = 0; i < targetLine - 1; i++) offset += sourceLines[i].length + 1;
           const lineText = sourceLines[targetLine - 1] || "";
-          const start = offset + Math.min(Math.max(0, runtimeErrorColumn - 1), lineText.length);
+          const lineStart = offset;
+          const lineEnd = offset + lineText.length;
           editor.focus();
-          editor.setSelectionRange(start, Math.min(offset + lineText.length, start + 1));
+          editor.setSelectionRange(lineStart, lineEnd > lineStart ? lineEnd : Math.min(editor.value.length, lineStart + 1));
           const lineHeight = parseFloat(getComputedStyle(editor).lineHeight) || 22;
           editor.scrollTop = Math.max(0, (targetLine - 1) * lineHeight - editor.clientHeight / 2);
-          $("runtime-pill").textContent = "오류 위치로 이동됨";
+          $("runtime-pill").textContent = "오류 행 전체 선택됨";
         } catch (error) {
           showStatus("오류 위치로 이동하지 못했습니다: " + error.message, true);
         }
