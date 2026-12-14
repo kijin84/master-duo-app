@@ -54,13 +54,13 @@
       </div>
     </section>
   </main>
-  <nav class="mobile-nav"><button id="mobile-projects">프로젝트</button><span>MASTER DUO</span><button id="mobile-new">＋ 새로 만들기</button></nav>
+  <nav class="mobile-nav"><button id="mobile-projects" type="button">프로젝트</button><span>MASTER DUO</span><button id="mobile-new" type="button">＋ 새로 만들기</button></nav>
   <dialog id="project-dialog">
-    <form method="dialog" id="project-form">
+    <form id="project-form">
       <p class="eyebrow">NEW WORKSPACE</p><h2>새 프로젝트</h2>
       <label for="project-name">프로젝트 이름</label>
       <input id="project-name" name="name" maxlength="48" placeholder="예: LOTTO AI LAB" required>
-      <div class="dialog-actions"><button value="cancel" class="secondary-button">취소</button><button id="create-confirm" value="create" class="primary-button">만들기</button></div>
+      <div class="dialog-actions"><button id="cancel-project" type="button" class="secondary-button">취소</button><button id="create-confirm" type="submit" class="primary-button">만들기</button></div>
     </form>
   </dialog>
   <input id="import-file" class="file-picker-input" type="file" accept=".duobundle,.json">
