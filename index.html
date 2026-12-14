@@ -45,6 +45,7 @@
               <button id="add-file" class="file-action" type="button">＋ 파일</button>
               <button id="rename-file" class="file-action" type="button">이름 변경</button>
               <button id="delete-file" class="file-action danger" type="button" disabled>삭제</button>
+              <button id="open-trash" class="file-action" type="button">휴지통 <span id="trash-file-count"></span></button>
             </div>
           </div>
           <div id="file-list" class="file-list"></div>
@@ -74,6 +75,14 @@
         <input id="rename-input" name="filename" maxlength="100" autocapitalize="off" autocomplete="off" required>
         <div class="dialog-actions"><button id="cancel-rename" type="button" class="secondary-button">취소</button><button type="submit" class="primary-button">변경 저장</button></div>
       </form>
+    </section>
+  </div>
+  <div id="trash-dialog" class="project-dialog-overlay hidden" aria-hidden="true">
+    <section class="project-dialog-panel" role="dialog" aria-modal="true" aria-labelledby="trash-dialog-title">
+      <p class="eyebrow">RECOVER DELETED FILES</p><h2 id="trash-dialog-title">파일 휴지통</h2>
+      <p class="muted">삭제한 파일은 이곳에 보관됩니다. 복구하면 프로젝트 파일 목록으로 돌아옵니다.</p>
+      <div id="trash-list" class="trash-list"></div>
+      <div class="dialog-actions"><button id="close-trash" type="button" class="secondary-button">닫기</button></div>
     </section>
   </div>
   <input id="import-file" class="file-picker-input" type="file" accept=".duobundle,.json">
