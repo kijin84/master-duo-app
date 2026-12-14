@@ -6,3 +6,11 @@
 @media(max-width:420px){.file-explorer-head{padding:9px}.file-action{padding:7px 9px}.file-item{max-width:145px}}
 
 .trash-list{display:grid;gap:8px;max-height:45vh;overflow:auto;margin-top:16px}.trash-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}.trash-item .secondary-button{padding:8px 12px;flex:0 0 auto}
+
+/* Project list actions */
+.project-row{display:flex;align-items:stretch;gap:4px;min-width:0}
+.project-row .project-item{flex:1;min-width:0;cursor:pointer}
+.project-delete{flex:0 0 34px;align-self:center;height:34px;border:1px solid transparent;border-radius:9px;background:transparent;color:#ffaaaa;font-size:21px;line-height:1;cursor:pointer}
+.project-delete:active{background:#482b36;border-color:#754451}
+.project-row:hover .project-delete,.project-row .project-delete:focus-visible{border-color:var(--line);background:var(--panel2)}
+.danger-confirm{background:#a94352;color:#fff}
