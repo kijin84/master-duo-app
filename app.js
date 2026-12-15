@@ -577,11 +577,16 @@
           const styles = getComputedStyle(editor);
           const lineHeight = parseFloat(styles.lineHeight) || 22;
           const paddingTop = parseFloat(styles.paddingTop) || 0;
-          editor.setSelectionRange(0, 0);
-          editor.scrollTop = Math.max(0, paddingTop + (targetLine - 1) * lineHeight - editor.clientHeight * 0.35);
+          const targetScrollTop = Math.max(0, paddingTop + (targetLine - 1) * lineHeight - editor.clientHeight * 0.35);
+          // 편집기 내부 줄 위치와 모바일 화면의 문서 위치를 함께 이동합니다.
+          editor.scrollTop = targetScrollTop;
+          editor.scrollIntoView({ behavior: "smooth", block: "center" });
+          requestAnimationFrame(() => {
+            editor.scrollTop = targetScrollTop;
+          });
           clearEditorErrorHighlight();
           renderErrorLinePreview(targetLine, runtimeErrorColumn, sourceLines);
-          $("runtime-pill").textContent = "오류 코드 문맥 표시됨";
+          $("runtime-pill").textContent = "편집기 오류 줄로 이동했어요";
         } catch (error) {
           showStatus("오류 위치로 이동하지 못했습니다: " + error.message, true);
         }
