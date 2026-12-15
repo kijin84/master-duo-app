@@ -550,9 +550,19 @@
     const context = [];
     for (let number = first; number <= last; number++) {
       const marker = number === line ? "▶" : " ";
-      context.push(marker + " " + String(number).padStart(3, " ") + " │ " + String(lines[number - 1] ?? ""));
+      const source = String(lines[number - 1] ?? "");
+      const prefix = marker + " " + String(number).padStart(3, " ") + " │ ";
+      let sourceHtml = escapeText(source);
+      if (number === line && source.length) {
+        const index = Math.min(Math.max(0, column - 1), source.length - 1);
+        sourceHtml = escapeText(source.slice(0, index)) +
+          '<mark class="error-char-highlight">' + escapeText(source[index]) + '</mark>' +
+          escapeText(source.slice(index + 1));
+      }
+      context.push('<span class="error-context-row' + (number === line ? ' active' : '') + '">' +
+        escapeText(prefix) + sourceHtml + '</span>');
     }
-    code.textContent = context.join("\n");
+    code.innerHTML = context.join("");
     preview.classList.remove("hidden");
     preview.hidden = false;
     preview.style.cssText = "display:block!important;visibility:visible;position:relative;width:100%;margin-top:12px;padding:14px;border:2px solid #ffc36b;border-radius:10px;background:#211d17;color:#fff1d6;overflow:auto;";
@@ -609,6 +619,27 @@
     if (!renderErrorLinePreview(line, runtimeErrorColumn, sourceLines)) {
       appendRuntimeOutput("오류 코드 · " + line + "행: " + (runtimeErrorSourceLine || "(빈 줄)"));
     }
+  }
+  function openErrorInEditor() {
+    if (!runtimeErrorLine || !runtimeErrorFileId) return;
+    if (activeFileId !== runtimeErrorFileId) {
+      switchFile(runtimeErrorFileId).then(openErrorInEditor);
+      return;
+    }
+    const editor = $("code-editor");
+    const preview = $("error-line-preview");
+    const lines = editor.value.split("\n");
+    const line = Math.min(runtimeErrorLine, lines.length);
+    const offset = lines.slice(0, line - 1).reduce((sum, item) => sum + item.length + 1, 0) +
+      Math.min(Math.max(0, runtimeErrorColumn - 1), (lines[line - 1] || "").length);
+    if (preview) {
+      preview.dataset.expanded = "false";
+      preview.style.cssText = "display:block!important;visibility:visible;position:relative;width:100%;margin-top:12px;padding:14px;border:2px solid #ffc36b;border-radius:10px;background:#211d17;color:#fff1d6;overflow:auto;";
+    }
+    $("error-location-jump").textContent = "오류 위치로 이동 · " + line + "행 " + runtimeErrorColumn + "열";
+    $("runtime-pill").textContent = "편집기에서 오류 위치를 열었습니다";
+    editor.focus();
+    try { editor.setSelectionRange(offset, offset); } catch (_) {}
   }
   function appendRuntimeOutput(message) {
     const output = $("runtime-output");
@@ -737,6 +768,11 @@
     }
   }
   async function init() {
+    const editorLink = $("error-editor-link");
+    if (editorLink && editorLink.dataset.bound !== "true") {
+      editorLink.dataset.bound = "true";
+      editorLink.addEventListener("click", openErrorInEditor);
+    }
     $("new-project").addEventListener("click", openDialog);
     $("welcome-create").addEventListener("click", openDialog);
     $("mobile-new").addEventListener("click", openDialog);
