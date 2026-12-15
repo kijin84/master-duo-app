@@ -874,7 +874,6 @@
     });
     $("code-editor").addEventListener("input", () => {
       updateLineNumbers();
-    updateCursorPosition();
       updateCursorPosition();
       scheduleSave();
     });
