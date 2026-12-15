@@ -568,7 +568,8 @@
     preview.hidden = false;
     preview.style.cssText = "display:block!important;visibility:visible;position:relative;width:100%;margin-top:12px;padding:14px;border:2px solid #ffc36b;border-radius:10px;background:#211d17;color:#fff1d6;overflow:auto;";
     label.style.cssText = "display:block;margin:0 0 7px;color:#ffc36b;font-size:10px;font-weight:800;";
-    code.style.cssText = "display:block;flex:1 1 auto;min-height:0;max-height:18vh;margin:0;white-space:pre;overflow:auto;font:8px/1.3 ui-monospace,monospace;color:#fff1d6;";
+    code.style.cssText = "display:block;flex:1 1 auto;min-height:0;max-height:18vh;margin:0;white-space:pre;overflow:auto;font:8px/1.3 ui-monospace,monospace!important;color:#fff1d6;";
+    code.querySelectorAll(".error-context-row").forEach(row => { row.style.setProperty("font-size", "8px", "important"); row.style.setProperty("line-height", "1.3", "important"); row.style.setProperty("font-family", "ui-monospace,monospace", "important"); });
     if (editorLink) {
       editorLink.hidden = false;
       editorLink.classList.remove("hidden");
@@ -636,32 +637,38 @@
 
     const editor = $("code-editor");
     const preview = $("error-line-preview");
-    const lines = editor.value.split("\n");
-    const line = Math.min(runtimeErrorLine, lines.length);
-    const lineHeight = parseFloat(getComputedStyle(editor).lineHeight) || 22;
+    const line = Math.min(runtimeErrorLine, editor.value.split("\n").length);
+    const lineHeight = parseFloat(getComputedStyle(editor).lineHeight) || 27;
 
-    // iOS에서는 textarea 선택/포커스가 문자 일부만 선택하거나 화면을 확대할 수 있어
-    // 포커스와 선택을 건드리지 않고 실제 편집기 위치로 화면을 이동합니다.
     if (preview) {
       preview.dataset.expanded = "false";
       preview.style.cssText = "display:block!important;visibility:visible;position:relative;width:100%;margin-top:8px;padding:8px;border:2px solid #ffc36b;border-radius:10px;background:#211d17;color:#fff1d6;overflow:auto;";
     }
 
+    // 코드 편집기 자체를 오류 행으로 이동하고, 페이지는 편집기 상단까지 되돌립니다.
     editor.scrollTop = Math.max(0, (line - 1) * lineHeight);
-    const moveToEditor = () => {
-      const rect = editor.getBoundingClientRect();
-      const pageTop = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
-      const targetTop = Math.max(0, pageTop + rect.top - 76);
-      window.scrollTo(0, targetTop);
+    const jumpToEditor = () => {
+      const root = document.scrollingElement || document.documentElement;
+      const editorRect = editor.getBoundingClientRect();
+      const currentTop = root.scrollTop || window.pageYOffset || 0;
+      const destination = Math.max(0, currentTop + editorRect.top - 72);
+
+      try { editor.scrollIntoView({ behavior: "auto", block: "start" }); } catch (_) {}
+      root.scrollTop = destination;
+      document.documentElement.scrollTop = destination;
+      document.body.scrollTop = destination;
+      window.scrollTo(0, destination);
       editor.scrollTop = Math.max(0, (line - 1) * lineHeight);
     };
 
-    // 레이아웃 반영 후 한 번 더 계산해 iOS PWA의 스크롤 지연을 보정합니다.
-    requestAnimationFrame(moveToEditor);
-    setTimeout(moveToEditor, 180);
+    // iOS PWA의 레이아웃/스크롤 반영 지연을 고려해 재시도합니다.
+    jumpToEditor();
+    requestAnimationFrame(jumpToEditor);
+    setTimeout(jumpToEditor, 250);
+    setTimeout(jumpToEditor, 600);
 
     $("error-location-jump").textContent = "오류 위치로 다시 이동 · " + line + "행";
-    $("runtime-pill").textContent = "편집기 " + line + "행으로 화면 이동됨";
+    $("runtime-pill").textContent = "편집기 " + line + "행으로 이동 요청됨";
   }
   function appendRuntimeOutput(message) {
     const output = $("runtime-output");
