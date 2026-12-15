@@ -567,8 +567,8 @@
     preview.classList.remove("hidden");
     preview.hidden = false;
     preview.style.cssText = "display:block!important;visibility:visible;position:relative;width:100%;margin-top:12px;padding:14px;border:2px solid #ffc36b;border-radius:10px;background:#211d17;color:#fff1d6;overflow:auto;";
-    label.style.cssText = "display:block;margin:0 0 10px;color:#ffc36b;font-size:12px;font-weight:800;";
-    code.style.cssText = "display:block;flex:1 1 auto;min-height:0;max-height:28vh;margin:0;white-space:pre;overflow:auto;font:12px/1.8 ui-monospace,monospace;color:#fff1d6;";
+    label.style.cssText = "display:block;margin:0 0 7px;color:#ffc36b;font-size:10px;font-weight:800;";
+    code.style.cssText = "display:block;flex:1 1 auto;min-height:0;max-height:24vh;margin:0;white-space:pre;overflow:auto;font:10px/1.45 ui-monospace,monospace;color:#fff1d6;";
     if (editorLink) {
       editorLink.hidden = false;
       editorLink.classList.remove("hidden");
