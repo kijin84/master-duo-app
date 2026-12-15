@@ -92,3 +92,8 @@
 #error-line-preview #error-line-code{font-size:8px!important;line-height:1.3!important;max-height:18vh!important;}
 #error-line-preview .error-context-row{padding:1px 4px!important;}
 #error-line-preview .error-context-row.active{padding:3px 5px!important;margin:1px 0!important;}
+
+
+/* v54: override legacy span typography in every error source row. */
+#error-line-preview #error-line-code .error-context-row{font-size:8px!important;line-height:1.3!important;font-family:ui-monospace,SFMono-Regular,Menlo,monospace!important;}
+#error-line-preview #error-line-code .error-context-row.active{font-size:8px!important;line-height:1.3!important;}
