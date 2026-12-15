@@ -648,8 +648,18 @@
     }
     $("error-location-jump").textContent = "오류 위치로 이동 · " + line + "행 " + runtimeErrorColumn + "열";
     $("runtime-pill").textContent = "편집기에서 오류 위치를 열었습니다";
-    editor.focus();
-    try { editor.setSelectionRange(offset, selectionEnd); } catch (_) {}
+    try {
+      editor.focus({ preventScroll: true });
+      const placeHighlight = () => {
+        try {
+          editor.setSelectionRange(offset, selectionEnd, "forward");
+          editor.scrollTop = Math.max(0, (line - 1) * parseFloat(getComputedStyle(editor).lineHeight || 22));
+        } catch (_) {}
+      };
+      placeHighlight();
+      requestAnimationFrame(placeHighlight);
+      setTimeout(placeHighlight, 120);
+    } catch (_) {}
   }
   function appendRuntimeOutput(message) {
     const output = $("runtime-output");
