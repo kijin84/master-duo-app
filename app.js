@@ -567,9 +567,9 @@
     preview.classList.remove("hidden");
     preview.hidden = false;
     preview.style.cssText = "display:block!important;visibility:visible;position:relative;width:100%;margin-top:12px;padding:14px;border:2px solid #ffc36b;border-radius:10px;background:#211d17;color:#fff1d6;overflow:auto;";
-    label.style.cssText = "display:block;margin:0 0 7px;color:#ffc36b;font-size:10px;font-weight:800;";
-    code.style.cssText = "display:block;flex:1 1 auto;min-height:0;max-height:18vh;margin:0;white-space:pre;overflow:auto;font:7px/1.3 ui-monospace,monospace!important;color:#fff1d6;";
-    code.querySelectorAll(".error-context-row").forEach(row => { row.style.setProperty("font-size", "7px", "important"); row.style.setProperty("line-height", "1.3", "important"); row.style.setProperty("font-family", "ui-monospace,monospace", "important"); });
+    label.style.cssText = "display:block;margin:0 0 7px;color:#ffc36b;font-size:12px;font-weight:800;";
+    code.style.cssText = "display:block;flex:1 1 auto;min-height:0;max-height:18vh;margin:0;white-space:pre;overflow:auto;font:6px/1.3 ui-monospace,monospace!important;color:#fff1d6;";
+    code.querySelectorAll(".error-context-row").forEach(row => { row.style.setProperty("font-size", "6px", "important"); row.style.setProperty("line-height", "1.3", "important"); row.style.setProperty("font-family", "ui-monospace,monospace", "important"); });
     if (editorLink) {
       editorLink.hidden = false;
       editorLink.classList.remove("hidden");
