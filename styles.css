@@ -116,3 +116,10 @@
 #line-number-content{position:absolute;top:0;right:0;left:0;margin:0;padding:20px 8px 20px 2px;white-space:pre;font:13px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;will-change:transform}
 .code-editor-shell #code-editor{width:100%;min-width:0;min-height:42vh;height:42vh;resize:vertical;border:0;border-radius:0;padding:20px;font:13px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:auto}
 @media(max-width:700px){.code-editor-shell,.line-number-gutter{min-height:38vh}.code-editor-shell #code-editor{min-height:38vh;height:38vh}}
+
+
+/* v58: make the line-number gutter visible and align it with the editor typography. */
+.code-editor-shell{display:grid!important;grid-template-columns:42px minmax(0,1fr)!important;align-items:stretch!important}
+.code-editor-shell .line-number-gutter{display:block!important;visibility:visible!important;opacity:1!important;grid-column:1!important;grid-row:1!important;width:42px!important;min-width:42px!important;height:auto!important;min-height:38vh!important;position:relative!important;overflow:hidden!important;z-index:2!important}
+.code-editor-shell #line-number-content{display:block!important;visibility:visible!important;position:absolute!important;top:0!important;right:0!important;left:0!important;margin:0!important;padding:20px 8px 20px 2px!important;color:#a8b7ce!important;background:#101827!important;font:16px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace!important;white-space:pre!important;text-align:right!important}
+.code-editor-shell #code-editor{grid-column:2!important;grid-row:1!important;min-width:0!important;font-size:16px!important;line-height:1.7!important;padding:20px!important}
