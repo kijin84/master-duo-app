@@ -515,15 +515,16 @@
 
   function updateEditorErrorHighlight() {
     const editor = $("code-editor");
-    if (!editor || !editor.dataset.errorLine) return;
+    const overlay = $("error-line-overlay");
+    if (!editor || !overlay || !editor.dataset.errorLine) return;
     const line = Math.max(1, Number(editor.dataset.errorLine) || 1);
     const styles = getComputedStyle(editor);
     const lineHeight = parseFloat(styles.lineHeight) || 22;
     const paddingTop = parseFloat(styles.paddingTop) || 0;
     const top = paddingTop + (line - 1) * lineHeight - editor.scrollTop;
-    editor.style.setProperty("--error-line-top", top + "px");
-    editor.style.setProperty("--error-line-height", lineHeight + "px");
-    editor.classList.add("error-line-active");
+    overlay.style.top = top + "px";
+    overlay.style.height = lineHeight + "px";
+    overlay.classList.remove("hidden");
   }
 
   function setEditorErrorHighlight(line) {
@@ -535,16 +536,19 @@
 
   function clearEditorErrorHighlight() {
     const editor = $("code-editor");
-    if (!editor) return;
-    delete editor.dataset.errorLine;
-    editor.classList.remove("error-line-active");
-    editor.style.removeProperty("--error-line-top");
-    editor.style.removeProperty("--error-line-height");
+    const overlay = $("error-line-overlay");
+    if (editor) delete editor.dataset.errorLine;
+    if (overlay) {
+      overlay.classList.add("hidden");
+      overlay.style.removeProperty("top");
+      overlay.style.removeProperty("height");
+    }
   }
 
   function hideErrorJump() {
     const button = $("error-location-jump");
     if (button) button.classList.add("hidden");
+    clearEditorErrorHighlight();
     runtimeErrorLine = 0;
     runtimeErrorColumn = 0;
     runtimeErrorFileId = null;
@@ -598,6 +602,7 @@
           editor.focus({ preventScroll: true });
           editor.setSelectionRange(charPosition, Math.min(editor.value.length, charPosition + 1), "forward");
           editor.scrollTop = Math.max(0, (targetLine - 1) * (parseFloat(getComputedStyle(editor).lineHeight) || 22) - editor.clientHeight / 2);
+          setEditorErrorHighlight(targetLine);
           renderErrorLinePreview(targetLine, runtimeErrorColumn, lineText);
           $("runtime-pill").textContent = "오류 코드 한 줄 표시됨";
         } catch (error) {
