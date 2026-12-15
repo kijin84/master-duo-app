@@ -578,12 +578,22 @@
           const lineHeight = parseFloat(styles.lineHeight) || 22;
           const paddingTop = parseFloat(styles.paddingTop) || 0;
           const targetScrollTop = Math.max(0, paddingTop + (targetLine - 1) * lineHeight - editor.clientHeight * 0.35);
-          // 편집기 내부 줄 위치와 모바일 화면의 문서 위치를 함께 이동합니다.
+          // iOS에서는 콘솔 버튼 탭 이후 textarea 자체의 scrollIntoView가 무시될 수 있어
+          // 페이지 스크롤과 textarea 내부 스크롤을 각각 직접 이동합니다.
+          const editorTop = editor.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0);
+          const pageScroller = document.scrollingElement || document.documentElement;
+          const pageTarget = Math.max(0, editorTop - 76);
+          pageScroller.scrollTop = pageTarget;
+          window.scrollTo(0, pageTarget);
           editor.scrollTop = targetScrollTop;
-          editor.scrollIntoView({ behavior: "smooth", block: "center" });
           requestAnimationFrame(() => {
+            pageScroller.scrollTop = pageTarget;
             editor.scrollTop = targetScrollTop;
           });
+          setTimeout(() => {
+            pageScroller.scrollTop = pageTarget;
+            editor.scrollTop = targetScrollTop;
+          }, 120);
           clearEditorErrorHighlight();
           renderErrorLinePreview(targetLine, runtimeErrorColumn, sourceLines);
           $("runtime-pill").textContent = "편집기 오류 줄로 이동했어요";
