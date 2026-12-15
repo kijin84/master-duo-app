@@ -514,35 +514,16 @@
 
 
   function updateEditorErrorHighlight() {
-    const editor = $("code-editor");
-    const overlay = $("error-line-overlay");
-    if (!editor || !overlay || !editor.dataset.errorLine) return;
-    const line = Math.max(1, Number(editor.dataset.errorLine) || 1);
-    const styles = getComputedStyle(editor);
-    const lineHeight = parseFloat(styles.lineHeight) || 22;
-    const paddingTop = parseFloat(styles.paddingTop) || 0;
-    const top = paddingTop + (line - 1) * lineHeight - editor.scrollTop;
-    overlay.style.top = top + "px";
-    overlay.style.height = lineHeight + "px";
-    overlay.classList.remove("hidden");
+    // iOS textarea와 별도 오버레이의 좌표 불일치 방지: 편집기 내부 강조는 사용하지 않습니다.
   }
 
   function setEditorErrorHighlight(line) {
-    const editor = $("code-editor");
-    if (!editor) return;
-    editor.dataset.errorLine = String(line);
-    updateEditorErrorHighlight();
+    // 오류 강조는 코드 문맥 미리보기에서 처리합니다.
   }
 
   function clearEditorErrorHighlight() {
     const editor = $("code-editor");
-    const overlay = $("error-line-overlay");
     if (editor) delete editor.dataset.errorLine;
-    if (overlay) {
-      overlay.classList.add("hidden");
-      overlay.style.removeProperty("top");
-      overlay.style.removeProperty("height");
-    }
   }
 
   function hideErrorJump() {
@@ -556,25 +537,23 @@
     const preview = $("error-line-preview");
     if (preview) preview.classList.add("hidden");
   }
-  function renderErrorLinePreview(line, column, lineText) {
+  function renderErrorLinePreview(line, column, sourceLines) {
     const preview = $("error-line-preview");
     const label = $("error-line-label");
     const code = $("error-line-code");
     if (!preview || !label || !code) return false;
 
-    label.textContent = "오류 코드 · " + line + "행 · " + column + "열";
-    const source = String(lineText || "");
-    const index = Math.min(Math.max(0, Number(column) - 1), Math.max(0, source.length - 1));
+    const lines = Array.isArray(sourceLines) ? sourceLines : String(sourceLines || "").split("\\n");
+    const first = Math.max(1, line - 2);
+    const last = Math.min(lines.length, line + 2);
+    label.textContent = "오류 코드 문맥 · " + line + "행 " + column + "열";
     code.replaceChildren();
-    code.append(document.createTextNode(source.slice(0, index)));
-    if (source.length) {
-      const mark = document.createElement("span");
-      mark.className = "error-char-highlight";
-      mark.textContent = source.charAt(index);
-      code.append(mark);
-      code.append(document.createTextNode(source.slice(index + 1)));
-    } else {
-      code.textContent = "(빈 줄)";
+    for (let number = first; number <= last; number++) {
+      const row = document.createElement("span");
+      row.className = "error-context-row" + (number === line ? " active" : "");
+      const lineNumber = String(number).padStart(3, " ") + " │ ";
+      row.append(document.createTextNode(lineNumber + String(lines[number - 1] ?? "")));
+      code.append(row);
     }
     preview.classList.remove("hidden");
     preview.style.display = "block";
@@ -599,11 +578,13 @@
           const lineText = sourceLines[targetLine - 1] || "";
           const lineStart = offset;
           const charPosition = lineStart + Math.min(Math.max(0, runtimeErrorColumn - 1), lineText.length);
-          editor.focus({ preventScroll: true });
-          editor.setSelectionRange(charPosition, Math.min(editor.value.length, charPosition + 1), "forward");
-          editor.scrollTop = Math.max(0, (targetLine - 1) * (parseFloat(getComputedStyle(editor).lineHeight) || 22) - editor.clientHeight / 2);
-          setEditorErrorHighlight(targetLine);
-          renderErrorLinePreview(targetLine, runtimeErrorColumn, lineText);
+          const styles = getComputedStyle(editor);
+          const lineHeight = parseFloat(styles.lineHeight) || 22;
+          const paddingTop = parseFloat(styles.paddingTop) || 0;
+          editor.scrollTop = Math.max(0, paddingTop + (targetLine - 1) * lineHeight - editor.clientHeight * 0.35);
+          // iOS에서 괄호 한 글자만 선택되는 현상을 피하기 위해 텍스트 선택과 focus를 하지 않습니다.
+          clearEditorErrorHighlight();
+          renderErrorLinePreview(targetLine, runtimeErrorColumn, sourceLines);
           $("runtime-pill").textContent = "오류 코드 한 줄 표시됨";
         } catch (error) {
           showStatus("오류 위치로 이동하지 못했습니다: " + error.message, true);
@@ -619,7 +600,7 @@
     button.classList.remove("hidden");
 
     // 오류 감지 즉시 전체 오류 행을 표시해 iOS 버튼 탭 동작에 의존하지 않는다.
-    if (!renderErrorLinePreview(line, runtimeErrorColumn, runtimeErrorSourceLine)) {
+    if (!renderErrorLinePreview(line, runtimeErrorColumn, sourceLines)) {
       appendRuntimeOutput("오류 코드 · " + line + "행: " + (runtimeErrorSourceLine || "(빈 줄)"));
     }
   }
