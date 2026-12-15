@@ -49,3 +49,11 @@
 .error-line-overlay{position:absolute;z-index:0;left:0;right:0;top:0;height:0;background:rgba(255,190,72,.25);border-top:1px solid rgba(255,190,72,.65);border-bottom:1px solid rgba(255,190,72,.65);pointer-events:none}
 .error-line-overlay.hidden{display:none!important}
 @media(max-width:700px){.code-editor-shell{min-height:38vh}}
+
+
+/* v43: iOS 안정화 - 오류 행은 코드 문맥 패널에서만 강조 */
+.code-editor-shell{background:#0c121e;overflow:hidden}
+.code-editor-shell #code-editor{background:#0c121e;position:relative;z-index:1}
+.error-line-preview pre{display:block;overflow-x:auto;white-space:pre;line-height:1.8}
+.error-context-row{display:block;min-width:max-content;padding:2px 7px;border-radius:4px;color:#fff1d6}
+.error-context-row.active{background:rgba(255,190,72,.28);outline:1px solid rgba(255,190,72,.65);color:#ffe0ad;font-weight:800}
