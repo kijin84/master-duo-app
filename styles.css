@@ -68,3 +68,8 @@
 #error-line-preview{display:flex;flex-direction:column;max-height:62vh;overflow:hidden}
 #error-line-preview #error-line-code{flex:1 1 auto;min-height:0;max-height:28vh;overflow:auto}
 #error-line-preview #error-editor-link{display:block!important;visibility:visible!important;position:relative;z-index:2;flex:0 0 auto;width:100%;min-height:44px;margin:12px 0 0;padding:12px 14px;border:2px solid #ffc36b;border-radius:9px;background:#493719;color:#fff0bd;font-size:14px;font-weight:900;text-align:center;cursor:pointer;touch-action:manipulation}
+
+
+/* v50: make the selected error character unmistakable on mobile editors. */
+#code-editor::selection{background:rgba(255,190,72,.72);color:#17120a}
+#code-editor::-moz-selection{background:rgba(255,190,72,.72);color:#17120a}
