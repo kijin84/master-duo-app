@@ -543,20 +543,21 @@
     const code = $("error-line-code");
     if (!preview || !label || !code) return false;
 
-    const lines = Array.isArray(sourceLines) ? sourceLines : String(sourceLines || "").split("\\n");
+    const lines = Array.isArray(sourceLines) ? sourceLines : String(sourceLines || "").split("\n");
     const first = Math.max(1, line - 2);
     const last = Math.min(lines.length, line + 2);
     label.textContent = "오류 코드 문맥 · " + line + "행 " + column + "열";
-    code.replaceChildren();
+    const context = [];
     for (let number = first; number <= last; number++) {
-      const row = document.createElement("span");
-      row.className = "error-context-row" + (number === line ? " active" : "");
-      const lineNumber = String(number).padStart(3, " ") + " │ ";
-      row.append(document.createTextNode(lineNumber + String(lines[number - 1] ?? "")));
-      code.append(row);
+      const marker = number === line ? "▶" : " ";
+      context.push(marker + " " + String(number).padStart(3, " ") + " │ " + String(lines[number - 1] ?? ""));
     }
+    code.textContent = context.join("\n");
     preview.classList.remove("hidden");
-    preview.style.display = "block";
+    preview.hidden = false;
+    preview.style.cssText = "display:block!important;visibility:visible;position:relative;width:100%;margin-top:12px;padding:14px;border:2px solid #ffc36b;border-radius:10px;background:#211d17;color:#fff1d6;overflow:auto;";
+    label.style.cssText = "display:block;margin:0 0 10px;color:#ffc36b;font-size:12px;font-weight:800;";
+    code.style.cssText = "display:block;margin:0;white-space:pre;overflow-x:auto;font:12px/1.8 ui-monospace,monospace;color:#fff1d6;";
     return true;
   }
 
@@ -573,19 +574,14 @@
           const editor = $("code-editor");
           const sourceLines = editor.value.split("\n");
           const targetLine = Math.min(runtimeErrorLine, sourceLines.length);
-          let offset = 0;
-          for (let i = 0; i < targetLine - 1; i++) offset += sourceLines[i].length + 1;
-          const lineText = sourceLines[targetLine - 1] || "";
-          const lineStart = offset;
-          const charPosition = lineStart + Math.min(Math.max(0, runtimeErrorColumn - 1), lineText.length);
           const styles = getComputedStyle(editor);
           const lineHeight = parseFloat(styles.lineHeight) || 22;
           const paddingTop = parseFloat(styles.paddingTop) || 0;
+          editor.setSelectionRange(0, 0);
           editor.scrollTop = Math.max(0, paddingTop + (targetLine - 1) * lineHeight - editor.clientHeight * 0.35);
-          // iOS에서 괄호 한 글자만 선택되는 현상을 피하기 위해 텍스트 선택과 focus를 하지 않습니다.
           clearEditorErrorHighlight();
           renderErrorLinePreview(targetLine, runtimeErrorColumn, sourceLines);
-          $("runtime-pill").textContent = "오류 코드 한 줄 표시됨";
+          $("runtime-pill").textContent = "오류 코드 문맥 표시됨";
         } catch (error) {
           showStatus("오류 위치로 이동하지 못했습니다: " + error.message, true);
         }
