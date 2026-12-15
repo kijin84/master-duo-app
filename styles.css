@@ -83,3 +83,12 @@
 #error-line-preview .error-context-row.active{padding:4px 7px;margin:2px 0}
 #code-editor{ -webkit-user-select:text; user-select:text; }
 #code-editor::selection{background:#ffd36e!important;color:#21160a!important;text-shadow:none}
+
+
+/* v52: prevent iOS focus zoom in editor; compact inline preview styles are set at render time. */
+#code-editor{font-size:16px!important;line-height:1.7!important;-webkit-text-size-adjust:100%;}
+#error-line-preview{padding:10px!important;max-height:54vh!important;}
+#error-line-preview #error-line-label{font-size:10px!important;margin-bottom:6px!important;}
+#error-line-preview #error-line-code{font-size:10px!important;line-height:1.45!important;max-height:23vh!important;}
+#error-line-preview .error-context-row{padding:1px 4px!important;}
+#error-line-preview .error-context-row.active{padding:3px 5px!important;margin:1px 0!important;}
