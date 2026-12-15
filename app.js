@@ -574,29 +574,24 @@
           const editor = $("code-editor");
           const sourceLines = editor.value.split("\n");
           const targetLine = Math.min(runtimeErrorLine, sourceLines.length);
-          const styles = getComputedStyle(editor);
-          const lineHeight = parseFloat(styles.lineHeight) || 22;
-          const paddingTop = parseFloat(styles.paddingTop) || 0;
-          const targetScrollTop = Math.max(0, paddingTop + (targetLine - 1) * lineHeight - editor.clientHeight * 0.35);
-          // iOS에서는 콘솔 버튼 탭 이후 textarea 자체의 scrollIntoView가 무시될 수 있어
-          // 페이지 스크롤과 textarea 내부 스크롤을 각각 직접 이동합니다.
-          const editorTop = editor.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0);
-          const pageScroller = document.scrollingElement || document.documentElement;
-          const pageTarget = Math.max(0, editorTop - 76);
-          pageScroller.scrollTop = pageTarget;
-          window.scrollTo(0, pageTarget);
-          editor.scrollTop = targetScrollTop;
-          requestAnimationFrame(() => {
-            pageScroller.scrollTop = pageTarget;
-            editor.scrollTop = targetScrollTop;
-          });
-          setTimeout(() => {
-            pageScroller.scrollTop = pageTarget;
-            editor.scrollTop = targetScrollTop;
-          }, 120);
+          const preview = $("error-line-preview");
           clearEditorErrorHighlight();
           renderErrorLinePreview(targetLine, runtimeErrorColumn, sourceLines);
-          $("runtime-pill").textContent = "편집기 오류 줄로 이동했어요";
+
+          // iOS 화면 스크롤에 의존하지 않고 오류 문맥을 화면 상단에 고정해 보여줍니다.
+          if (preview) {
+            const expanded = preview.dataset.expanded !== "true";
+            preview.dataset.expanded = expanded ? "true" : "false";
+            if (expanded) {
+              preview.style.cssText = "display:block!important;visibility:visible;position:fixed;z-index:9999;top:calc(env(safe-area-inset-top, 0px) + 66px);left:10px;right:10px;width:auto;max-height:46vh;overflow:auto;margin:0;padding:14px;border:2px solid #ffc36b;border-radius:12px;background:#211d17;color:#fff1d6;box-shadow:0 12px 36px #000b;";
+              $("error-location-jump").textContent = "오류 코드 화면 고정 해제";
+              $("runtime-pill").textContent = "오류 코드가 화면 위에 표시됩니다";
+            } else {
+              preview.style.cssText = "display:block!important;visibility:visible;position:relative;width:100%;margin-top:12px;padding:14px;border:2px solid #ffc36b;border-radius:10px;background:#211d17;color:#fff1d6;overflow:auto;";
+              $("error-location-jump").textContent = "오류 코드 다시 화면에 고정";
+              $("runtime-pill").textContent = "오류 코드 문맥 표시됨";
+            }
+          }
         } catch (error) {
           showStatus("오류 위치로 이동하지 못했습니다: " + error.message, true);
         }
