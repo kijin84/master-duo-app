@@ -794,7 +794,8 @@
       closeDialog();
       try { await createProject(name); } catch (error) { showStatus(error.message, true); }
     });
-    $("code-editor").addEventListener("input", scheduleSave);\n    $("code-editor").addEventListener("scroll", updateEditorErrorHighlight, { passive: true });
+    $("code-editor").addEventListener("input", scheduleSave);
+    $("code-editor").addEventListener("scroll", updateEditorErrorHighlight, { passive: true });
     // Capture taps at document level so mobile browser button quirks cannot swallow the action.
     document.addEventListener("click", event => {
       const target = event.target instanceof Element ? event.target.closest("#run-code, #stop-code") : null;
