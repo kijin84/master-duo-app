@@ -73,3 +73,13 @@
 /* v50: make the selected error character unmistakable on mobile editors. */
 #code-editor::selection{background:rgba(255,190,72,.72);color:#17120a}
 #code-editor::-moz-selection{background:rgba(255,190,72,.72);color:#17120a}
+
+
+/* v51: compact mobile error context and reinforce selected source character. */
+#error-line-preview{font-size:11px}
+#error-line-preview .error-preview-title{font-size:11px}
+#error-line-preview pre{font-size:11px!important;line-height:1.5!important}
+#error-line-preview .error-context-row{padding:1px 6px}
+#error-line-preview .error-context-row.active{padding:4px 7px;margin:2px 0}
+#code-editor{ -webkit-user-select:text; user-select:text; }
+#code-editor::selection{background:#ffd36e!important;color:#21160a!important;text-shadow:none}
