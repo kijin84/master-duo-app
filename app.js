@@ -541,6 +541,7 @@
     const preview = $("error-line-preview");
     const label = $("error-line-label");
     const code = $("error-line-code");
+    const editorLink = $("error-editor-link");
     if (!preview || !label || !code) return false;
 
     const lines = Array.isArray(sourceLines) ? sourceLines : String(sourceLines || "").split("\n");
@@ -567,7 +568,13 @@
     preview.hidden = false;
     preview.style.cssText = "display:block!important;visibility:visible;position:relative;width:100%;margin-top:12px;padding:14px;border:2px solid #ffc36b;border-radius:10px;background:#211d17;color:#fff1d6;overflow:auto;";
     label.style.cssText = "display:block;margin:0 0 10px;color:#ffc36b;font-size:12px;font-weight:800;";
-    code.style.cssText = "display:block;margin:0;white-space:pre;overflow-x:auto;font:12px/1.8 ui-monospace,monospace;color:#fff1d6;";
+    code.style.cssText = "display:block;flex:1 1 auto;min-height:0;max-height:28vh;margin:0;white-space:pre;overflow:auto;font:12px/1.8 ui-monospace,monospace;color:#fff1d6;";
+    if (editorLink) {
+      editorLink.hidden = false;
+      editorLink.classList.remove("hidden");
+      editorLink.textContent = "편집기에서 이 위치 열기";
+      editorLink.style.cssText = "display:block!important;visibility:visible!important;position:relative;flex:0 0 auto;width:100%;min-height:44px;margin:12px 0 0;padding:12px 14px;border:2px solid #ffc36b;border-radius:9px;background:#493719;color:#fff0bd;font-size:14px;font-weight:900;text-align:center;cursor:pointer;touch-action:manipulation;";
+    }
     return true;
   }
 
@@ -593,7 +600,7 @@
             const expanded = preview.dataset.expanded !== "true";
             preview.dataset.expanded = expanded ? "true" : "false";
             if (expanded) {
-              preview.style.cssText = "display:block!important;visibility:visible;position:fixed;z-index:9999;top:calc(env(safe-area-inset-top, 0px) + 66px);left:10px;right:10px;width:auto;max-height:46vh;overflow:auto;margin:0;padding:14px;border:2px solid #ffc36b;border-radius:12px;background:#211d17;color:#fff1d6;box-shadow:0 12px 36px #000b;";
+              preview.style.cssText = "display:block!important;visibility:visible;position:fixed;z-index:9999;top:calc(env(safe-area-inset-top, 0px) + 66px);left:10px;right:10px;width:auto;max-height:62vh;display:flex;flex-direction:column;overflow:hidden;margin:0;padding:14px;border:2px solid #ffc36b;border-radius:12px;background:#211d17;color:#fff1d6;box-shadow:0 12px 36px #000b;";
               $("error-location-jump").textContent = "오류 코드 화면 고정 해제";
               $("runtime-pill").textContent = "오류 코드가 화면 위에 표시됩니다";
             } else {
