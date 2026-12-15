@@ -244,6 +244,7 @@
     await putProject(project);
     activeFileId = file.id;
     $("code-editor").value = "";
+    updateLineNumbers();
     $("save-state").textContent = "저장됨";
     renderFiles(project);
     await refreshProjects();
@@ -856,8 +857,15 @@
       closeDialog();
       try { await createProject(name); } catch (error) { showStatus(error.message, true); }
     });
-    $("code-editor").addEventListener("input", scheduleSave);
-    $("code-editor").addEventListener("scroll", updateEditorErrorHighlight, { passive: true });
+    $("code-editor").addEventListener("input", () => {
+      updateLineNumbers();
+      scheduleSave();
+    });
+    $("code-editor").addEventListener("scroll", () => {
+      syncLineNumberScroll();
+      updateEditorErrorHighlight();
+    }, { passive: true });
+    window.addEventListener("resize", updateLineNumbers);
     // Capture taps at document level so mobile browser button quirks cannot swallow the action.
     document.addEventListener("click", event => {
       const target = event.target instanceof Element ? event.target.closest("#run-code, #stop-code") : null;
