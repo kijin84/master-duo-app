@@ -51,7 +51,7 @@
           <div id="file-list" class="file-list"></div>
         </section>
         <div class="editor-toolbar"><span id="file-label">main.js</span><span id="save-state">저장됨</span></div>
-        <textarea id="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="코드 편집기" placeholder="// 여기에 코드를 작성하세요."></textarea>
+        <div class="code-editor-shell"><div id="error-line-overlay" class="error-line-overlay hidden" aria-hidden="true"></div><textarea id="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="코드 편집기" placeholder="// 여기에 코드를 작성하세요."></textarea></div>
         <div class="console-panel"><div class="console-title"><span>실행 콘솔</span><div class="runtime-actions"><span id="runtime-pill" class="runtime-pill">JavaScript 실행 준비됨</span><button id="run-code" class="run-button" type="button" aria-label="현재 JavaScript 파일 실행">▶ 실행</button><button id="stop-code" class="stop-button" type="button" aria-label="코드 실행 중지" disabled>■ 중지</button></div></div><p id="console-message">현재 파일의 JavaScript를 격리된 샌드박스에서 실행합니다. 외부 네트워크와 기기 저장소 접근은 차단됩니다.</p><pre id="runtime-output" class="runtime-output" aria-live="polite">실행 결과가 여기에 표시됩니다.</pre><button id="error-location-jump" class="error-location-jump hidden" type="button">오류 위치로 이동</button><div id="error-line-preview" class="error-line-preview hidden" aria-live="polite"><span id="error-line-label">오류 코드</span><pre id="error-line-code"></pre></div></div>
       </div>
     </section>
