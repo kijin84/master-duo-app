@@ -169,6 +169,7 @@
     $("active-project-name").textContent = project.name;
     $("code-editor").value = project.files.find(file => file.id === activeFileId).content;
     updateLineNumbers();
+    updateCursorPosition();
     $("save-state").textContent = "저장됨";
     renderFiles(project);
     await refreshProjects();
@@ -218,6 +219,7 @@
     await putProject(project);
     $("code-editor").value = file.content;
     updateLineNumbers();
+    updateCursorPosition();
     $("save-state").textContent = "저장됨";
     renderFiles(project);
   }
@@ -245,6 +247,7 @@
     activeFileId = file.id;
     $("code-editor").value = "";
     updateLineNumbers();
+    updateCursorPosition();
     $("save-state").textContent = "저장됨";
     renderFiles(project);
     await refreshProjects();
@@ -526,6 +529,18 @@
     content.style.transform = "translateY(" + (-editor.scrollTop) + "px)";
     gutter.style.height = editor.clientHeight + "px";
   }
+  function updateCursorPosition() {
+    const editor = $("code-editor");
+    const status = $("cursor-position");
+    if (!editor || !status) return;
+    const position = editor.selectionStart || 0;
+    const before = editor.value.slice(0, position);
+    const line = before.split("\n").length;
+    const lastBreak = before.lastIndexOf("\n");
+    const column = position - lastBreak;
+    status.textContent = "행 " + line + " · 열 " + column;
+  }
+
   function syncLineNumberScroll() {
     const editor = $("code-editor");
     const content = $("line-number-content");
@@ -859,13 +874,19 @@
     });
     $("code-editor").addEventListener("input", () => {
       updateLineNumbers();
+    updateCursorPosition();
+      updateCursorPosition();
       scheduleSave();
+    });
+    ["keyup", "click", "select", "pointerup"].forEach(type => {
+      $("code-editor").addEventListener(type, updateCursorPosition);
     });
     $("code-editor").addEventListener("scroll", () => {
       syncLineNumberScroll();
       updateEditorErrorHighlight();
     }, { passive: true });
     window.addEventListener("resize", updateLineNumbers);
+    updateCursorPosition();
     // Capture taps at document level so mobile browser button quirks cannot swallow the action.
     document.addEventListener("click", event => {
       const target = event.target instanceof Element ? event.target.closest("#run-code, #stop-code") : null;
