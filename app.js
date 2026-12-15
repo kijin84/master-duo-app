@@ -637,8 +637,11 @@
     const preview = $("error-line-preview");
     const lines = editor.value.split("\n");
     const line = Math.min(runtimeErrorLine, lines.length);
-    const offset = lines.slice(0, line - 1).reduce((sum, item) => sum + item.length + 1, 0) +
-      Math.min(Math.max(0, runtimeErrorColumn - 1), (lines[line - 1] || "").length);
+    const lineStart = lines.slice(0, line - 1).reduce((sum, item) => sum + item.length + 1, 0);
+    const lineText = lines[line - 1] || "";
+    const charIndex = Math.min(Math.max(0, runtimeErrorColumn - 1), Math.max(0, lineText.length - 1));
+    const offset = lineStart + charIndex;
+    const selectionEnd = lineText.length ? offset + 1 : offset;
     if (preview) {
       preview.dataset.expanded = "false";
       preview.style.cssText = "display:block!important;visibility:visible;position:relative;width:100%;margin-top:12px;padding:14px;border:2px solid #ffc36b;border-radius:10px;background:#211d17;color:#fff1d6;overflow:auto;";
@@ -646,7 +649,7 @@
     $("error-location-jump").textContent = "오류 위치로 이동 · " + line + "행 " + runtimeErrorColumn + "열";
     $("runtime-pill").textContent = "편집기에서 오류 위치를 열었습니다";
     editor.focus();
-    try { editor.setSelectionRange(offset, offset); } catch (_) {}
+    try { editor.setSelectionRange(offset, selectionEnd); } catch (_) {}
   }
   function appendRuntimeOutput(message) {
     const output = $("runtime-output");
