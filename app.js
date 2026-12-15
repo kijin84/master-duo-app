@@ -168,6 +168,7 @@
     $("editor-view").classList.remove("hidden");
     $("active-project-name").textContent = project.name;
     $("code-editor").value = project.files.find(file => file.id === activeFileId).content;
+    updateLineNumbers();
     $("save-state").textContent = "저장됨";
     renderFiles(project);
     await refreshProjects();
@@ -216,6 +217,7 @@
     project.content = file.content;
     await putProject(project);
     $("code-editor").value = file.content;
+    updateLineNumbers();
     $("save-state").textContent = "저장됨";
     renderFiles(project);
   }
@@ -512,6 +514,22 @@
     showImportStatus("가져오기 완료! " + imported.length + "개 프로젝트를 추가했고, 첫 프로젝트를 열었습니다.");
   }
 
+
+  function updateLineNumbers() {
+    const editor = $("code-editor");
+    const content = $("line-number-content");
+    const gutter = $("line-number-gutter");
+    if (!editor || !content || !gutter) return;
+    const count = Math.max(1, editor.value.split("\n").length);
+    content.textContent = Array.from({length:count}, (_, index) => String(index + 1)).join("\n");
+    content.style.transform = "translateY(" + (-editor.scrollTop) + "px)";
+    gutter.style.height = editor.clientHeight + "px";
+  }
+  function syncLineNumberScroll() {
+    const editor = $("code-editor");
+    const content = $("line-number-content");
+    if (editor && content) content.style.transform = "translateY(" + (-editor.scrollTop) + "px)";
+  }
 
   function updateEditorErrorHighlight() {
     // iOS textarea와 별도 오버레이의 좌표 불일치 방지: 편집기 내부 강조는 사용하지 않습니다.
